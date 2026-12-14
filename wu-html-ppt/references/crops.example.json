@@ -1,0 +1,155 @@
+{
+  "f1a-game-concept": {
+    "src": "fig1-gframe-overview.png",
+    "box": [
+      0,
+      0,
+      1690,
+      545
+    ]
+  },
+  "f1b-hf-dataset-size": {
+    "src": "fig1-gframe-overview.png",
+    "box": [
+      1750,
+      0,
+      2463,
+      560
+    ]
+  },
+  "f1c-preprocess": {
+    "src": "fig1-gframe-overview.png",
+    "box": [
+      0,
+      660,
+      2463,
+      1075
+    ]
+  },
+  "f1d-synthesis": {
+    "src": "fig1-gframe-overview.png",
+    "box": [
+      0,
+      1128,
+      2463,
+      1865
+    ]
+  },
+  "f1e-training": {
+    "src": "fig1-gframe-overview.png",
+    "box": [
+      0,
+      1935,
+      1625,
+      2365
+    ]
+  },
+  "f1f-journal-mix": {
+    "src": "fig1-gframe-overview.png",
+    "box": [
+      1640,
+      1935,
+      2463,
+      2365
+    ]
+  },
+  "f2a-architecture": {
+    "src": "fig2-architecture.png",
+    "box": [
+      0,
+      0,
+      2474,
+      1300
+    ]
+  },
+  "f2b-prompts": {
+    "src": "fig2-architecture.png",
+    "box": [
+      0,
+      1300,
+      2474,
+      1942
+    ]
+  },
+  "f3a-squad": {
+    "src": "fig3-benchmark-concurrency.png",
+    "box": [
+      0,
+      0,
+      1230,
+      552
+    ]
+  },
+  "f3b-concurrency": {
+    "src": "fig3-benchmark-concurrency.png",
+    "box": [
+      1235,
+      0,
+      2424,
+      565
+    ]
+  },
+  "f3c-diels-alder": {
+    "src": "fig3-benchmark-concurrency.png",
+    "box": [
+      0,
+      588,
+      2424,
+      1907
+    ]
+  },
+  "f4a-benchmark": {
+    "src": "fig4-results.png",
+    "box": [
+      0,
+      0,
+      2254,
+      405
+    ]
+  },
+  "f4b-deepresearch": {
+    "src": "fig4-results.png",
+    "box": [
+      0,
+      400,
+      2254,
+      1125
+    ]
+  },
+  "f4c-dr-eval": {
+    "src": "fig4-results.png",
+    "box": [
+      690,
+      1125,
+      2254,
+      1525
+    ]
+  },
+  "f4d-bodipy": {
+    "src": "fig4-results.png",
+    "box": [
+      0,
+      1660,
+      800,
+      2470
+    ]
+  },
+  "f4e-solubility": {
+    "src": "fig4-results.png",
+    "box": [
+      880,
+      1530,
+      2254,
+      2232
+    ]
+  },
+  "f4f-lidocaine": {
+    "src": "fig4-results.png",
+    "box": [
+      880,
+      2250,
+      2254,
+      2485
+    ]
+  }
+}

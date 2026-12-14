@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<!-- wu-html-ppt, AGPL-3.0. Presenter view adapted from op7418/guizang-ppt-skill. Modified for wu-html-ppt, 2026-12-12. See LICENSE and THIRD_PARTY_NOTICES.md in the source distribution. -->
+<html lang="zh-CN" data-theme="zju">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>wu-html-ppt 模板</title>
+
+<!-- ===========================================================
+     字体：全部走 Google Fonts，不依赖系统字体
+     · Noto Sans SC   中文正文/标题（组会主题）
+     · PT Serif       英文/数字/图注（组会主题）
+     · Archivo Black  章节巨数（组会主题）
+     · Ma Shan Zheng  校训书法（组会主题）
+     · Inter          瑞士主题全程无衬线，字重 200/300/600
+     =========================================================== -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@200;300;400;600;700&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700;900&family=PT+Serif:wght@400;700&display=swap">
+<!-- 本地字体兜底：有本地 woff2 的字体优先从本地加载，缺失的继续走 Google Fonts（见 style-assets/fonts/README.md） -->
+<link rel="stylesheet" href="style-assets/fonts/fonts-local.css">
+
+<style>
+/* ===========================================================
+   1. 固定 16:9 舞台 —— 强制基座（viewport-base.css 全文，未改动）
+   =========================================================== */
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--stage-bg,#000)}
+.deck-viewport{position:fixed;inset:0;overflow:hidden;background:var(--stage-bg,#000)}
+.deck-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;
+  transform-origin:0 0;background:var(--slide-bg,#fff)}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;display:block;
+  visibility:hidden;opacity:0;pointer-events:none;background:var(--slide-bg,#fff)}
+.slide.active,.slide.visible{visibility:visible;opacity:1;pointer-events:auto;z-index:1}
+img,video,canvas,svg{max-width:100%;max-height:100%}
+@media print{
+  html,body{width:1920px;height:auto;overflow:visible;background:#fff}
+  .deck-viewport{position:static;overflow:visible;background:#fff}
+  .deck-stage{position:static;width:auto;height:auto;transform:none !important;background:none}
+  /* 打印时 .slide 必须保持 flex 列：.body{flex:1} 靠它撑满。改成 display:block 会让导出 PDF 的内容页整体塌缩 */
+  .slide{position:relative;display:flex !important;flex-direction:column;visibility:visible !important;opacity:1 !important;
+    pointer-events:auto !important;width:1920px;height:1080px;break-after:page;page-break-after:always}
+  .slide:last-child{break-after:auto;page-break-after:auto}
+  .deck-controls,.nav-fb,.deck-hint,.progress-track,.edit-hotzone,.edit-toggle,.edit-file-tools,.edit-file-status,
+  #ppt-presenter-btn,#overview{display:none !important}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.2s !important}
+}
+
+/* ===========================================================
+   2. 主题 token —— 用 <html data-theme="..."> 切换
+   =========================================================== */
+:root{
+  --stage-bg:#ffffff;
+  --slide-bg:#ffffff;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+
+/* ---------- 主题 A · zju：组会风格（白底点阵 / 圆角卡片 / 红橙双强调） ---------- */
+html[data-theme="zju"]{
+  --bg:#ffffff;
+  --surface:#ffffff;
+  --surface-2:#E8EEF7;
+  --surface-3:#DCE6F1;
+  --border:rgba(11,65,137,.14);
+  --border-strong:rgba(11,65,137,.32);
+  --text-1:#111111;
+  --text-2:#333333;
+  --text-3:#999999;
+  --accent:#0B4189;
+  --accent-2:#C00000;
+  --accent-3:#F79646;
+  --accent-ink:#ffffff;
+  --concl-bg:#FDEADA;
+  --radius:18px;
+  --radius-sm:12px;
+  --shadow:0 3px 10px rgba(11,65,137,.10),0 1px 3px rgba(11,65,137,.06);
+  --font-sans:'Noto Sans SC','Microsoft YaHei','微软雅黑','PingFang SC',sans-serif;
+  --font-serif:'PT Serif','Times New Roman',Georgia,serif;
+  --font-num:'Archivo Black','Arial Black',Arial,sans-serif;
+  --font-motto:'Ma Shan Zheng','FZShuTi','方正舒体',cursive;
+  --body-weight:700;
+  --title-weight:700;
+  --title-size:56px;
+  --body-size:26px;
+  --card-pad:26px 30px;
+  --concl-pad:20px 32px;
+  --concl-size:32px;
+  --concl-align:center;
+  --dot:radial-gradient(#EEECE1 1.2px,transparent 1.3px);
+  --dot-size:7px;
+  --atmo:linear-gradient(135deg,rgba(11,65,137,.05) 0%,transparent 44%,rgba(247,150,70,.045) 100%);
+  --band:linear-gradient(115deg,transparent 0 44%,rgba(11,65,137,.045) 44% 52%,transparent 52% 58%,rgba(11,65,137,.03) 58% 64%,transparent 64% 100%);
+  --sec-num-bg:linear-gradient(180deg,#0B4189 0%,#0B4189 34%,#B9C7DC 100%);
+  --sec-num-weight:900;
+}
+
+/* ---------- 主题 B · swiss：瑞士国际主义（直角 / 无阴影 / 单一 accent / 极细字重） ---------- */
+html[data-theme="swiss"]{
+  --bg:#fafaf8;
+  --surface:#ffffff;
+  --surface-2:#f2f2ef;
+  --surface-3:#e6e6e2;
+  --border:#d8d8d2;
+  --border-strong:#111111;
+  --text-1:#111111;
+  --text-2:#333333;
+  --text-3:#76766f;
+  --accent:#0B4189;
+  --accent-2:#0B4189;
+  --accent-3:#0B4189;
+  --accent-ink:#ffffff;
+  --concl-bg:transparent;
+  --radius:0;
+  --radius-sm:0;
+  --shadow:none;
+  --font-sans:'Inter','Noto Sans SC','Helvetica Neue',Arial,sans-serif;
+  --font-serif:'Inter','Noto Sans SC',sans-serif;
+  --font-num:'Inter','Noto Sans SC',sans-serif;
+  --font-motto:'Inter','Noto Sans SC',sans-serif;
+  --body-weight:300;
+  --title-weight:200;
+  --title-size:58px;
+  --body-size:26px;
+  --card-pad:24px 26px;
+  --concl-pad:18px 0 0;
+  --concl-size:30px;
+  --concl-align:left;
+  --dot:none;
+  --dot-size:0;
+  --atmo:none;
+  --band:none;
+  --sec-num-bg:none;
+  --sec-num-weight:200;
+}
+
+/* ---------- 风格 3 · seminar：浅蓝灰画布、直角卡片、紧凑间距 ---------- */
+html[data-theme="seminar"]{
+  --bg:#f0f4f8;
+  --surface:#fff;
+  --surface-2:#e4edf6;
+  --surface-3:#d8e6f3;
+  --border:#cbd8e4;
+  --border-strong:#a8bdd1;
+  --text-1:#182633;
+  --text-2:#2c4055;
+  --text-3:#536779;
+  --accent:#153f6e;
+  --accent-2:#9a3521;
+  --accent-3:#466685;
+  --accent-ink:#fff;
+  --concl-bg:#dce8f4;
+  --radius:0;
+  --radius-sm:0;
+  --shadow:none;
+  --font-sans:'Noto Sans SC','Microsoft YaHei','PingFang SC',sans-serif;
+  --font-serif:'PT Serif','Times New Roman',Georgia,serif;
+  --font-num:var(--font-sans);
+  --font-motto:'Ma Shan Zheng','FZShuTi','方正舒体',cursive;
+  --body-weight:500;
+  --title-weight:750;
+  --title-size:56px;
+  --body-size:27px;
+  --card-pad:18px 23px;
+  --concl-pad:15px 24px;
+  --concl-size:30px;
+  --concl-align:center;
+  --dot:none;
+  --dot-size:0;
+  --atmo:none;
+  --band:none;
+  --sec-num-bg:none;
+  --sec-num-weight:700;
+}
+
+/* ---------- 风格 4 · Academic Paper ---------- */
+html[data-theme="paper"]{
+  --bg:#faf8f2;--surface:#fff;--surface-2:#f4efe3;--surface-3:#eee8d9;
+  --border:#ded4c4;--border-strong:#bbb09d;--text-1:#24241f;--text-2:#484339;--text-3:#625a4e;
+  --accent:#233e61;--accent-2:#8e392d;--accent-3:#526c81;--accent-ink:#fff;--concl-bg:#eee8db;
+  --radius:0;--radius-sm:0;--shadow:none;
+  --font-sans:'Noto Sans SC','Microsoft YaHei',sans-serif;
+  --font-serif:'PT Serif','Noto Serif SC','Songti SC','SimSun',Georgia,serif;
+  --font-num:var(--font-serif);--font-motto:'Ma Shan Zheng','FZShuTi',cursive;
+  --body-weight:500;--title-weight:700;--title-size:57px;--body-size:27px;
+  --card-pad:22px 24px;--concl-pad:15px 22px;--concl-size:29px;--concl-align:left;
+  --dot:none;--dot-size:0;--atmo:none;--band:none;--sec-num-bg:none;--sec-num-weight:600;
+}
+
+/* ---------- 风格 5 · Engineering Whiteprint ---------- */
+html[data-theme="whiteprint"]{
+  --bg:#fff;--surface:#fff;--surface-2:#f3f7fb;--surface-3:#e5eef7;
+  --border:#adbdce;--border-strong:#52718f;--text-1:#172842;--text-2:#314861;--text-3:#526d83;
+  --accent:#112f52;--accent-2:#9d3726;--accent-3:#355d82;--accent-ink:#fff;--concl-bg:#eef4fa;
+  --radius:0;--radius-sm:0;--shadow:none;
+  --font-sans:'Inter','Noto Sans SC','Microsoft YaHei',sans-serif;
+  --font-serif:var(--font-sans);--font-num:var(--mono);--font-motto:'Ma Shan Zheng','FZShuTi',cursive;
+  --body-weight:500;--title-weight:750;--title-size:55px;--body-size:26px;
+  --card-pad:19px 22px;--concl-pad:14px 20px;--concl-size:29px;--concl-align:left;
+  --dot:none;--dot-size:0;--atmo:none;--band:none;--sec-num-bg:none;--sec-num-weight:600;
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+
+/* ===========================================================
+   3. 舞台与页面基底
+   =========================================================== */
+.deck-stage{
+  counter-reset:pg;
+  background-color:var(--bg);
+  background-image:var(--dot);
+  background-size:var(--dot-size) var(--dot-size);
+}
+/* 氛围层：渐变 + 斜切光带，位于所有内容之下，不遮挡文字 */
+.deck-stage::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:var(--atmo);
+}
+.slide{
+  display:flex;flex-direction:column;justify-content:center;
+  padding:64px 96px;
+  background:transparent;
+  counter-increment:pg;
+  font-family:var(--font-sans);
+  font-weight:var(--body-weight);
+  color:var(--text-1);
+  font-size:var(--body-size);line-height:1.45;
+}
+.slide.top{justify-content:flex-start}
+.slide.cover,.slide.section{padding:0;justify-content:flex-start}
+
+/* 斜切光带（内容页装饰，透明度极低） */
+.slide::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:var(--band);
+}
+.slide.cover::before,.slide.section::before{background:none}
+
+/* 校训（左下） */
+.slide:not(.no-chrome)::after{
+  content:none;
+  position:absolute;left:22px;bottom:14px;z-index:9;
+  font-family:var(--font-motto);font-size:34px;font-weight:400;
+  color:var(--text-1);letter-spacing:3px;
+}
+/* 品牌 logo（右上） */
+.slide:not(.no-chrome) > .brand{
+  position:absolute;right:96px;top:6px;width:324px;height:119px;z-index:9;
+  display:flex;align-items:center;justify-content:flex-end;font:600 20px var(--font-sans);color:var(--accent);
+}
+.slide:not(.no-chrome) > .brand::after{content:"wu-html-ppt"}
+/* 页码（右下，CSS 计数器自动编号） */
+.pg{position:absolute;right:96px;bottom:16px;z-index:9;
+  font-family:var(--font-serif);font-size:22px;font-weight:400;color:var(--text-1)}
+.pg::after{content:counter(pg)}
+
+/* ===========================================================
+   4. 标题栏
+   =========================================================== */
+.titlebar{display:flex;align-items:center;gap:28px;position:relative;z-index:1}
+.title-icon{position:relative;width:96px;height:92px;flex:none}
+.title-icon span{position:absolute;width:96px;height:92px;transform:skewX(-18deg)}
+.title-icon .p1{left:0;top:0;background:var(--accent)}
+.title-icon .p2{left:11px;top:11px;border:3px solid var(--accent);background:transparent}
+html[data-theme="swiss"] .title-icon{width:14px;height:58px}
+html[data-theme="swiss"] .title-icon span{width:14px;height:58px;transform:none}
+html[data-theme="swiss"] .title-icon .p2{display:none}
+.title-h2{margin:0;font-size:var(--title-size);line-height:1.1;white-space:nowrap;
+  color:var(--accent);font-weight:var(--title-weight);letter-spacing:.01em}
+.title-h2 .sub{color:var(--accent-2)}
+.title-rule{height:3px;background:var(--accent);opacity:.85;width:100%;margin:16px 0 0;position:relative;z-index:1}
+html[data-theme="swiss"] .title-rule{height:1px;opacity:1;background:var(--text-1)}
+
+/* ===========================================================
+   5. 内容区与组件
+   =========================================================== */
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:32px;
+  margin-top:26px;min-height:0;overflow:hidden;position:relative;z-index:1}
+.grid{display:grid;gap:24px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.fill{flex:1}
+
+.card{background:var(--surface-2);border:none;border-radius:var(--radius);
+  padding:var(--card-pad);box-shadow:var(--shadow);position:relative;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:flex-start}
+.card.card-white{background:var(--surface);border:1px solid var(--border)}
+.card .card-h{font-size:35px;font-weight:700;color:var(--accent-2);line-height:1.25;margin:0 0 10px}
+.card .card-p{font-size:26px;font-weight:700;color:var(--text-1);line-height:1.45;margin:0}
+.card.card-white .card-h{color:var(--accent)}
+/* 想让某个元素贴卡片底部：加 class="to-bottom" */
+.card .to-bottom{margin-top:auto}
+
+ul.tick{list-style:none;margin:0;padding:0}
+ul.tick li{position:relative;padding-left:44px;font-size:26px;font-weight:700;
+  line-height:1.5;color:var(--text-1)}
+ul.tick li+li{margin-top:8px}
+/* 内容少的卡片：要点均匀撑满整张卡片（ul 必须自己变成 flex 容器，否则 space-evenly 无效） */
+ul.tick.fill{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
+ul.tick.fill li+li{margin-top:0}
+ul.tick li::before{content:"\2713";position:absolute;left:0;top:0;color:var(--text-1);font-weight:400}
+
+.tag{display:inline-block;padding:5px 16px;border-radius:6px;background:var(--accent-3);
+  color:var(--accent-ink);font-size:22px;font-weight:700;letter-spacing:.06em}
+
+.formula{background:var(--surface);border:1px solid var(--border);border-left:5px solid var(--accent);
+  border-radius:var(--radius-sm);padding:16px 24px;font-family:var(--font-serif);
+  font-size:26px;line-height:1.7;color:var(--text-1)}
+.formula .lab{font-size:20px;color:var(--text-3);font-family:var(--font-sans);font-weight:700}
+
+.metric{text-align:center;display:flex;flex-direction:column;justify-content:center;
+  background:var(--surface-2);border-radius:var(--radius);padding:28px 20px;box-shadow:var(--shadow)}
+.metric.plain{background:transparent;box-shadow:none;padding:0}
+.metric .num{font-size:72px;font-weight:700;color:var(--accent-2);line-height:1.3}
+.metric .lab{font-size:25px;font-weight:700;color:var(--text-1);margin-top:6px}
+
+.seq{width:60px;height:56px;flex:none;background:var(--accent);color:var(--accent-ink);
+  font-size:34px;font-weight:700;display:flex;align-items:center;justify-content:center}
+
+.keybar{background:var(--surface-2);border-radius:var(--radius);padding:24px 30px;
+  font-size:26px;font-weight:700;color:var(--text-1);line-height:1.5;
+  display:flex;align-items:center}
+.keybar .kb{display:block;width:100%}
+.keybar em{font-style:normal;color:var(--accent-2)}
+
+.conclusion{flex:none;background:var(--concl-bg);border-radius:var(--radius);
+  padding:var(--concl-pad);text-align:var(--concl-align);font-size:var(--concl-size);
+  font-weight:700;color:var(--accent);line-height:1.35;box-shadow:var(--shadow);
+  position:relative;z-index:1}
+.conclusion em{font-style:normal;color:var(--accent-2)}
+
+.em-red{color:var(--accent-2)}
+.em-blue{color:var(--accent)}
+.em-org{color:var(--accent-3)}
+
+table.t{width:100%;border-collapse:collapse;font-family:var(--font-serif);font-size:26px}
+table.t th,table.t td{border:1px solid var(--border-strong);padding:9px 12px;text-align:center;
+  color:var(--text-1);font-weight:700;line-height:1.3}
+table.t th{background:var(--surface-3);color:var(--accent)}
+table.t td.k{color:var(--accent-2)}
+table.t tr.hl td{background:var(--concl-bg)}
+table.t.dense{font-size:22px}
+table.t.dense th,table.t.dense td{padding:6px 8px}
+
+.img-frame{position:relative;margin:0;overflow:hidden;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);
+  aspect-ratio:var(--img-ratio,16/10);
+  display:flex;align-items:center;justify-content:center;padding:14px}
+.img-frame > img{width:100%;height:100%;object-fit:contain}
+.img-frame.fill{height:100%;aspect-ratio:auto}
+.img-cap{margin:8px 2px 0;text-align:center;font-size:16px;line-height:1.5;
+  color:var(--text-3);font-weight:700}
+
+/* ---------- 组合版式：网格只负责位置和尺寸 ---------- */
+.panel-grid,.panel-stack,.panel-matrix{
+  display:grid;gap:var(--panel-gap,16px);min-height:0;min-width:0;
+}
+.panel-grid{flex:1}
+.panel-grid > *,.panel-stack > *,.panel-matrix > *{min-width:0;min-height:0}
+.panel-stack,.panel-matrix{grid-auto-rows:minmax(0,1fr)}
+.panel-matrix{grid-template-columns:repeat(2,minmax(0,1fr))}
+.panels-side-six,.panels-side-three{
+  grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)
+}
+.panels-top-three{
+  grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1.55fr) minmax(0,1fr)
+}
+.panels-wide-top{
+  grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1.65fr)
+}
+.panels-top-three > :first-child,.panels-wide-top > :first-child{grid-column:1/-1}
+.panels-two-three{
+  grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-rows:minmax(0,1fr)
+}
+.panel-grid .img-frame{aspect-ratio:auto;padding:10px}
+.panel-grid .card{justify-content:center;gap:8px}
+.panel-grid .card-h{font-size:31px;margin:0}
+.panel-grid .card-p{font-size:26px;line-height:1.44}
+.panel-matrix .card{justify-content:flex-start;padding:15px 18px}
+.panel-matrix .card-h{font-size:28px;text-align:center}
+.panel-grid[data-panel-width="equal"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.panel-grid[data-panel-width="left"]{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.panel-grid[data-panel-width="right"]{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.panel-grid[data-panel-span="wide"]{grid-template-rows:minmax(0,1.35fr) minmax(0,1fr)}
+.panel-grid[data-panel-span="wide"] > *{grid-column:1/-1}
+.panels-side-six[data-panel-span="wide"] > .panel-matrix{grid-template-columns:repeat(3,minmax(0,1fr))}
+.panels-side-three[data-panel-span="wide"] > .panel-stack{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.panel-grid [hidden]{display:none!important}
+
+
+/* ---------- 风格 3 的组件外观 ---------- */
+html[data-theme="seminar"] .slide.top{padding:46px 74px 57px;--panel-gap:14px}
+html[data-theme="seminar"] .titlebar{min-height:72px}
+html[data-theme="seminar"] .title-icon{display:none}
+html[data-theme="seminar"] .title-rule{height:2px;background:#425d77;margin-top:13px}
+html[data-theme="seminar"] .body{gap:13px;margin-top:16px}
+html[data-theme="seminar"] .grid{gap:14px}
+html[data-theme="seminar"] .slide:not(.no-chrome) > .brand{width:222px;height:76px;top:16px;right:74px}
+html[data-theme="seminar"] .pg{right:74px}
+html[data-theme="seminar"] .card{border:1px solid var(--border);border-top:2px solid var(--border-strong)}
+html[data-theme="seminar"] .card-h{color:var(--accent)}
+html[data-theme="seminar"] .card-p,html[data-theme="seminar"] ul.tick li{font-weight:500}
+html[data-theme="seminar"] .conclusion{border-top:2px solid var(--border-strong)}
+html[data-theme="seminar"] table.t{font-family:var(--font-sans)}
+html[data-theme="seminar"] table.t td,html[data-theme="seminar"] table.t th{border:0;border-bottom:1px solid var(--border)}
+html[data-theme="seminar"] .slide.section{background:#122943}
+html[data-theme="seminar"] .sec-deco-tl,html[data-theme="seminar"] .sec-deco-br,html[data-theme="seminar"] .sec-num{display:none}
+html[data-theme="seminar"] .sec-title{inset:45% 8% auto;width:auto;color:#fff;font-size:100px}
+html[data-theme="seminar"] .sec-line{inset:60% 45% auto;width:auto;height:2px;background:#92a9bf}
+
+html:is([data-theme="paper"],[data-theme="whiteprint"]) .slide.top{padding:48px 78px 58px}
+html:is([data-theme="paper"],[data-theme="whiteprint"]) .titlebar{min-height:72px}
+html:is([data-theme="paper"],[data-theme="whiteprint"]) .title-icon{display:none}
+html:is([data-theme="paper"],[data-theme="whiteprint"]) .title-rule{height:2px;margin-top:12px}
+html:is([data-theme="paper"],[data-theme="whiteprint"]) .body{gap:18px;margin-top:16px}
+html:is([data-theme="paper"],[data-theme="whiteprint"]) .card{border:1px solid var(--border)}
+html:is([data-theme="paper"],[data-theme="whiteprint"]) .card-h{color:var(--accent)}
+html:is([data-theme="paper"],[data-theme="whiteprint"]) .card-p{font-weight:500}
+html:is([data-theme="paper"],[data-theme="whiteprint"]) .conclusion{border-top:2px solid var(--border-strong)}
+html:is([data-theme="paper"],[data-theme="whiteprint"]) .slide:not(.no-chrome) > .brand{
+  right:78px;top:16px;width:222px;height:76px
+}
+html:is([data-theme="paper"],[data-theme="whiteprint"]) .pg{right:78px}
+html:is([data-theme="paper"],[data-theme="whiteprint"]) .sec-deco-tl,
+html:is([data-theme="paper"],[data-theme="whiteprint"]) .sec-deco-br{display:none}
+html:is([data-theme="paper"],[data-theme="whiteprint"]) .sec-num{color:var(--accent)}
+html[data-theme="paper"] .title-h2,html[data-theme="paper"] .sec-title{font-family:var(--font-serif)}
+html[data-theme="paper"] .title-rule{background:var(--border-strong)}
+html[data-theme="paper"] table.t{font-family:var(--font-sans)}
+html[data-theme="paper"] table.t :is(th,td){border:0;border-bottom:1px solid var(--border)}
+html[data-theme="whiteprint"] .card{border-top:2px solid var(--accent)}
+html[data-theme="whiteprint"] table.t :is(th,td){border-color:var(--border);font-variant-numeric:tabular-nums}
+html[data-theme="whiteprint"] .metric .num{font-family:var(--mono)}
+html[data-theme="whiteprint"] .img-frame{border-color:var(--border-strong)}
+
+/* ---------- 瑞士风结构覆盖：直角 / 无阴影 / 发丝线 / 单一 accent ---------- */
+html[data-theme="swiss"] .card{background:var(--surface);border:1px solid var(--border)}
+html[data-theme="swiss"] .card .card-h{color:var(--accent);font-weight:600}
+html[data-theme="swiss"] .card .card-p,
+html[data-theme="swiss"] ul.tick li,
+html[data-theme="swiss"] .keybar{font-weight:300}
+html[data-theme="swiss"] ul.tick li::before{color:var(--accent)}
+html[data-theme="swiss"] .tag{background:transparent;color:var(--accent);border:1px solid var(--accent);font-weight:600}
+html[data-theme="swiss"] .seq{background:transparent;color:var(--accent);border:1px solid var(--accent);font-weight:600}
+html[data-theme="swiss"] .keybar{background:transparent;border-left:3px solid var(--accent);padding:14px 0 14px 20px}
+html[data-theme="swiss"] .keybar em{color:var(--accent);font-weight:600}
+html[data-theme="swiss"] .conclusion{background:transparent;box-shadow:none;border-top:1px solid var(--text-1)}
+html[data-theme="swiss"] .conclusion em{color:var(--accent);font-weight:600}
+html[data-theme="swiss"] .metric{background:var(--surface);border:1px solid var(--border);box-shadow:none}
+html[data-theme="swiss"] .metric.plain{background:transparent;border:0}
+html[data-theme="swiss"] .metric .num{color:var(--accent);font-weight:200;font-size:78px}
+html[data-theme="swiss"] .metric .lab{font-weight:300}
+html[data-theme="swiss"] .formula{background:transparent;border:0;border-left:3px solid var(--accent);padding:8px 0 8px 20px}
+html[data-theme="swiss"] table.t th{background:transparent;color:var(--text-1);border-bottom:2px solid var(--text-1)}
+html[data-theme="swiss"] table.t th,
+html[data-theme="swiss"] table.t td{font-weight:400;border-color:var(--border)}
+html[data-theme="swiss"] table.t td.k{color:var(--accent);font-weight:600}
+html[data-theme="swiss"] table.t tr.hl td{background:var(--surface-2)}
+
+/* ===========================================================
+   6. 封面 / 章节页 / 结尾页
+   =========================================================== */
+.cover-photo{position:absolute;left:30px;top:18px;width:1860px;height:800px;overflow:hidden;z-index:1}
+.cover-photo{background:linear-gradient(120deg,#123154 4%,#27648a 72%,#124b5a)}
+.cover-photo img{width:100%;height:100%;object-fit:cover}
+.cover-photo .mask{position:absolute;inset:0;background:rgba(21,58,120,.80)}
+.cover-logo{position:absolute;left:604px;top:130px;width:690px;height:210px;z-index:2}
+.cover-logo{display:grid;place-items:center;color:#e9f5ff;font:600 38px var(--font-sans);letter-spacing:.12em}
+.cover-logo img{width:100%;height:100%;object-fit:contain;filter:brightness(0) invert(1)}
+.cover-title{position:absolute;left:92px;top:398px;width:1758px;text-align:center;z-index:2;
+  font-size:92px;font-weight:var(--title-weight);color:#fff;letter-spacing:3px;line-height:1.15}
+.cover-line{position:absolute;left:348px;top:664px;width:1201px;height:5px;background:#fff;z-index:2}
+.cover-date{position:absolute;left:780px;top:836px;width:361px;height:61px;background:#fff;z-index:2;
+  transform:skewX(-20deg);display:flex;align-items:center;justify-content:center}
+.cover-date span{transform:skewX(20deg);font-size:40px;font-weight:700;color:#111;white-space:nowrap}
+.cover-who{position:absolute;left:743px;top:926px;width:436px;height:77px;background:var(--accent);z-index:2;
+  transform:skewX(-20deg);display:flex;align-items:center;justify-content:center}
+.cover-who span{transform:skewX(20deg);font-size:40px;font-weight:400;color:#fff;white-space:nowrap}
+
+.sec-deco-tl{position:absolute;left:-480px;top:-320px;width:1180px;height:755px;background:#B1C2D9;z-index:1;
+  clip-path:polygon(188px 0,100% 0,calc(100% - 188px) 100%,0 100%)}
+.sec-deco-tl::after{content:"";position:absolute;left:50px;top:104px;width:1013px;height:571px;
+  background:var(--accent);clip-path:polygon(143px 0,100% 0,calc(100% - 143px) 100%,0 100%)}
+.sec-deco-br{position:absolute;left:1232px;top:654px;width:1180px;height:732px;background:#B1C2D9;z-index:1;
+  clip-path:polygon(0 0,calc(100% - 183px) 0,100% 100%,183px 100%)}
+.sec-deco-br::after{content:"";position:absolute;left:116px;top:79px;width:1013px;height:571px;
+  background:var(--accent);clip-path:polygon(0 0,calc(100% - 143px) 0,100% 100%,143px 100%)}
+html[data-theme="swiss"] .sec-deco-tl,html[data-theme="swiss"] .sec-deco-br{background:var(--surface-3)}
+html[data-theme="swiss"] .sec-deco-tl::after,html[data-theme="swiss"] .sec-deco-br::after{background:var(--accent)}
+.sec-num{position:absolute;left:1014px;top:112px;width:671px;height:408px;z-index:2;
+  font-family:var(--font-num);font-size:332px;font-weight:var(--sec-num-weight);line-height:408px;
+  text-align:center;background:var(--sec-num-bg);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-theme="swiss"] .sec-num{color:var(--accent);background:none;-webkit-text-fill-color:var(--accent)}
+.sec-title{position:absolute;left:292px;top:500px;width:1151px;z-index:2;text-align:center;
+  font-size:110px;font-weight:var(--title-weight);color:var(--accent);letter-spacing:5px;line-height:1.15}
+.sec-line{position:absolute;left:340px;top:676px;width:1055px;height:5px;background:var(--accent);z-index:2}
+html[data-theme="swiss"] .sec-line{height:1px;background:var(--text-1)}
+
+/* ===========================================================
+   7. 入场交错动效（prefers-reduced-motion / 低功耗模式自动关闭）
+   =========================================================== */
+@keyframes wu-rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes wu-wipe{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0)}}
+/* 以下两个仅供 recipes 按需使用，默认不挂到任何元素上（见 references/animation-patterns.md） */
+@keyframes wu-pop{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
+@keyframes wu-blur{from{opacity:0;filter:blur(12px)}to{opacity:1;filter:none}}
+.slide.active .titlebar{animation:wu-rise .5s var(--ease) both}
+.slide.active .title-rule{animation:wu-wipe .55s var(--ease) .08s both}
+.slide.active .body > *{animation:wu-rise .55s var(--ease) both}
+.slide.active .body > *:nth-child(1){animation-delay:.10s}
+.slide.active .body > *:nth-child(2){animation-delay:.18s}
+.slide.active .body > *:nth-child(3){animation-delay:.26s}
+.slide.active .body > *:nth-child(4){animation-delay:.34s}
+.slide.active .body > *:nth-child(5){animation-delay:.42s}
+.slide.active .body > *:nth-child(6){animation-delay:.50s}
+.slide.active .conclusion{animation:wu-rise .55s var(--ease) .30s both}
+.slide.active .sec-num{animation:wu-rise .7s var(--ease) both}
+.slide.active .sec-title{animation:wu-rise .7s var(--ease) .12s both}
+.slide.active .sec-line{animation:wu-wipe .7s var(--ease) .22s both}
+.slide.active .cover-title{animation:wu-rise .8s var(--ease) .1s both}
+body.low-power *,body.low-power *::before,body.low-power *::after{
+  animation:none !important;transition:none !important}
+
+/* ===========================================================
+   8. 舞台外 chrome
+   =========================================================== */
+.progress-track{position:fixed;left:0;right:0;bottom:0;height:5px;background:rgba(11,65,137,.10);z-index:900}
+.progress-fill{height:100%;width:0;background:var(--accent);transition:width .3s var(--ease)}
+.deck-hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:900;
+  background:rgba(17,24,35,.88);color:#fff;font-size:14px;letter-spacing:.04em;
+  padding:7px 16px;font-family:var(--font-sans);white-space:nowrap;
+  opacity:0;transition:opacity .3s ease;pointer-events:none}
+body.ui-active .deck-hint{opacity:1}
+.nav-fb{position:fixed;right:22px;bottom:22px;display:flex;gap:10px;z-index:900;
+  opacity:0;pointer-events:none;transition:opacity .25s ease}
+body.ui-active .nav-fb{opacity:1;pointer-events:auto}
+.nav-fb button{width:46px;height:46px;border:1px solid var(--border-strong);
+  background:rgba(255,255,255,.94);color:var(--accent);font-size:17px;line-height:1;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-sm)}
+.nav-fb button:hover{background:var(--accent);color:var(--accent-ink)}
+#ppt-presenter-btn{position:fixed;right:22px;top:18px;z-index:960;
+  border:1px solid var(--border-strong);background:rgba(255,255,255,.94);color:var(--accent);
+  font:600 14px/1 var(--font-sans);padding:10px 14px;cursor:pointer;border-radius:var(--radius-sm);
+  opacity:0;pointer-events:none;transition:opacity .25s ease}
+body.ui-active #ppt-presenter-btn{opacity:1;pointer-events:auto}
+#ppt-presenter-btn:hover{background:var(--accent);color:var(--accent-ink)}
+#ppt-presenter-btn .ppt-key{display:inline-block;min-width:20px;margin-right:7px;padding:2px 5px;
+  border:1px solid currentColor;font:700 11px/1 var(--mono);text-align:center}
+
+/* 行内编辑 */
+.edit-hotzone{position:fixed;left:0;top:0;width:120px;height:90px;z-index:950}
+.edit-toggle{position:fixed;left:16px;top:16px;z-index:960;width:44px;height:44px;
+  border:1px solid var(--border-strong);background:#fff;color:var(--accent);
+  font-size:20px;cursor:pointer;border-radius:var(--radius-sm);
+  opacity:0;pointer-events:none;transition:opacity .2s ease}
+.edit-toggle.show,.edit-toggle.active{opacity:1;pointer-events:auto}
+.edit-toggle.active{background:var(--accent);color:var(--accent-ink)}
+.edit-file-tools,.edit-file-status{position:fixed;left:70px;top:16px;z-index:960;font:15px var(--font-sans)}
+.edit-file-tools{display:none;gap:6px}
+body.editing .edit-file-tools{display:flex}
+.edit-file-tools button,.edit-file-status{padding:8px 11px;background:var(--slide-bg);color:var(--text-1);
+  border:1px solid var(--border-strong);border-radius:6px}
+.edit-file-tools label{display:flex;align-items:center;gap:4px;padding:5px 8px;background:var(--slide-bg);color:var(--text-1)}
+.edit-file-tools label[hidden],.edit-file-tools span[hidden]{display:none}
+.edit-file-tools select{font:inherit;color:var(--text-1);background:var(--surface);border:1px solid var(--border-strong)}
+#editDirty{align-self:center;color:#983418;background:#fff5eb;padding:7px 9px}
+.edit-file-tools button{cursor:pointer}
+.edit-file-tools button:hover{background:var(--accent);color:var(--accent-ink)}
+.edit-file-status:empty{display:none}
+body.editing .edit-file-status{top:59px}
+body.ppt-preview .edit-file-tools,body.ppt-audience .edit-file-tools,body.ppt-presenter .edit-file-tools,
+body.ppt-preview .edit-file-status,body.ppt-audience .edit-file-status,body.ppt-presenter .edit-file-status{display:none}
+
+body.editing [contenteditable="true"]{outline:2px dashed rgba(192,0,0,.45);outline-offset:3px;cursor:text}
+body.editing [contenteditable="true"]:focus{outline:2px solid var(--accent-2);background:rgba(253,234,218,.45)}
+
+/* 总览（Esc） */
+#overview{position:fixed;inset:0;z-index:910;display:none;background:rgba(10,14,20,.94);
+  padding:56px 64px;overflow:auto}
+body.overview-on #overview{display:block}
+#overview .ov-head{display:flex;align-items:baseline;justify-content:space-between;
+  color:#fff;font:600 22px/1 var(--font-sans);margin-bottom:28px}
+#overview .ov-head span{color:#9aa3af;font:400 14px/1 var(--font-sans)}
+#overview .ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+#overview .ov-item{appearance:none;text-align:left;cursor:pointer;padding:18px;
+  border:1px solid #2c333d;border-radius:10px;background:#161b22;color:#e8ecf1;
+  display:grid;gap:10px;font-family:var(--font-sans)}
+#overview .ov-item:hover{border-color:#5b6675;background:#1c222b}
+#overview .ov-item.is-current{border-color:#84a8ff;box-shadow:inset 0 0 0 1px #84a8ff}
+#overview .ov-no{color:#8f97a3;font:600 12px/1 var(--mono)}
+#overview .ov-title{font-size:15px;font-weight:600;line-height:1.4}
+#overview .ov-meta{color:#7f8793;font-size:11px}
+
+/* 模式：预览 / 观众屏 / 演讲者 —— 隐藏舞台外 chrome */
+body.ppt-preview .progress-track,body.ppt-preview .deck-hint,body.ppt-preview .nav-fb,
+body.ppt-preview #ppt-presenter-btn,body.ppt-preview .edit-hotzone,body.ppt-preview .edit-toggle,
+body.ppt-audience .progress-track,body.ppt-audience .deck-hint,body.ppt-audience .nav-fb,
+body.ppt-audience #ppt-presenter-btn,body.ppt-audience .edit-hotzone,body.ppt-audience .edit-toggle,
+body.ppt-presenter .progress-track,body.ppt-presenter .deck-hint,body.ppt-presenter .nav-fb,
+body.ppt-presenter #ppt-presenter-btn,body.ppt-presenter .edit-hotzone,body.ppt-presenter .edit-toggle,
+body.ppt-presenter #overview{display:none !important}
+body.ppt-preview{pointer-events:none}
+body.ppt-audience{cursor:none}
+body.ppt-presenter .deck-viewport{visibility:hidden}
+body.ppt-presenter #overview{display:none !important}
+
+
+/* ===========================================================
+   9. 演讲者视图（移植自 guizang-ppt-skill，已移除排练与自动翻页）
+   =========================================================== */
+  /* ============ 演讲者模式 ============ */
+  body.ppt-audience #hint,body.ppt-audience #nav,
+  body.ppt-preview #hint,body.ppt-preview #nav{display:none!important}
+  body.ppt-audience{cursor:none}
+  body.ppt-preview{pointer-events:none}body.ppt-preview #deck{transition:none!important}
+  body.ppt-presenter>#deck,body.ppt-presenter>#nav,body.ppt-presenter>#hint,
+  body.ppt-presenter>.bg{visibility:hidden}
+  #ppt-presenter{position:fixed;inset:0;z-index:90;display:none;min-width:0;min-height:0;overflow:hidden;background:#101216;color:#f5f6f7;font-family:Inter,"Noto Sans SC",sans-serif}
+  body.ppt-presenter #ppt-presenter{display:grid;grid-template-rows:auto 1fr auto}
+  .ppt-presenter-top{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:18px 24px;border-bottom:1px solid #2b2e35;background:#15181d}
+  .ppt-presenter-brand{font-weight:650;letter-spacing:.02em}.ppt-presenter-meta{display:flex;align-items:center;gap:12px;color:#aeb4be;font-size:14px}
+  .ppt-sync{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid #363a43;border-radius:999px;color:#d2d6dc;background:#1b1e24}
+  .ppt-sync::before{content:"";width:8px;height:8px;border-radius:50%;background:#818894}
+  .ppt-sync[data-state="synced"]::before{background:#72df99;box-shadow:0 0 0 4px rgba(114,223,153,.12)}
+  .ppt-sync[data-state="connecting"]::before,.ppt-sync[data-state="frozen"]::before{background:#f0c766}.ppt-sync[data-state="unsynced"]::before,.ppt-sync[data-state="blocked"]::before{background:#ff9e64}.ppt-sync[data-state="disconnected"]::before{background:#ff6b72}
+  .ppt-ui-btn{appearance:none;border:1px solid #3a3e48;background:#20242a;color:#f6f7f8;border-radius:8px;padding:9px 13px;font:600 14px/1 Inter,"Noto Sans SC",sans-serif;cursor:pointer}
+  .ppt-ui-btn:hover{background:#2a2f37;border-color:#525864}.ppt-ui-btn:focus-visible{outline:2px solid #84a8ff;outline-offset:2px}.ppt-ui-btn:disabled{opacity:.28;cursor:not-allowed}
+  .ppt-presenter-main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(300px,.75fr);gap:18px;min-height:0;padding:18px 24px}
+  .ppt-preview-stack{position:relative;display:grid;grid-template-rows:minmax(0,1fr) clamp(132px,22vh,210px);gap:16px;min-width:0;min-height:0}
+  .ppt-stage-card,.ppt-notes-card,.ppt-presenter-overview{background:#171a20;border:1px solid #2b2f37;border-radius:12px;overflow:hidden}
+  .ppt-stage-card{display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0}
+  .ppt-stage-label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 14px;color:#aeb4be;font-size:13px;border-bottom:1px solid #292d34}
+  .ppt-annotation-tools{display:flex;align-items:center;gap:5px;margin-left:auto}.ppt-annotation-tools .ppt-ui-btn{padding:6px 9px;font-size:12px}.ppt-annotation-tools .ppt-ui-btn.is-active{color:#111318;background:#ff5b63;border-color:#ff5b63}.ppt-annotation-tools .ppt-grid-btn.is-active{color:#111318;background:#edf1f5;border-color:#edf1f5}.ppt-annotation-tools .ppt-clear-btn{min-width:0}.ppt-grid-btn{display:inline-flex;align-items:center;gap:6px}.ppt-grid-icon{display:grid;grid-template-columns:repeat(2,4px);gap:2px}.ppt-grid-icon i{width:4px;height:4px;background:currentColor}
+  .ppt-frame-viewport{position:relative;display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden;background:#08090b}
+  .ppt-frame{display:block;width:0;height:0;max-width:100%;max-height:100%;aspect-ratio:16/9;border:0;background:#08090b}.ppt-next-frame{opacity:.86}#ppt-next-card.is-end .ppt-frame{visibility:hidden}#ppt-next-card.is-end .ppt-frame-viewport::after{content:"演示结束";position:absolute;color:#727a86;font:650 14px/1 Inter,"Noto Sans SC",sans-serif;letter-spacing:.08em}
+  .ppt-annotation-layer{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;width:0;height:0;pointer-events:none;touch-action:none}.ppt-annotation-layer.is-active{pointer-events:auto;cursor:crosshair}
+  #ppt-audience-ink{position:fixed;inset:0;z-index:70;width:100vw;height:100vh;pointer-events:none}#ppt-audience-cover{position:fixed;inset:0;z-index:80;display:none;pointer-events:none}#ppt-audience-cover.is-ended{display:grid!important;place-items:center;background:#101216!important;color:#f5f6f7;font:650 clamp(24px,3vw,46px)/1.2 Inter,"Noto Sans SC",sans-serif;letter-spacing:.08em}
+  .ppt-preview-stack.is-overview>.ppt-stage-card{display:none}.ppt-presenter-overview{grid-row:1/-1;display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0}.ppt-presenter-overview[hidden]{display:none}.ppt-overview-head{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:1px solid #292d34}.ppt-overview-head strong{font-size:15px}.ppt-overview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-content:start;overflow:auto;padding:14px}.ppt-overview-page{appearance:none;min-height:112px;display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:13px;border:1px solid #343943;border-radius:10px;background:#111318;color:#eef1f4;text-align:left;cursor:pointer}.ppt-overview-page:hover{background:#1d2128;border-color:#636b78}.ppt-overview-page.is-current{border-color:#84a8ff;box-shadow:inset 0 0 0 1px #84a8ff}.ppt-overview-page-no{color:#8f97a3;font:600 12px/1 var(--mono,monospace)}.ppt-overview-page-title{font-size:14px;font-weight:650;line-height:1.35}.ppt-overview-page-meta{display:flex;justify-content:space-between;gap:8px;color:#7f8793;font-size:11px}
+  .ppt-notes-card{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}.ppt-notes-head{padding:16px 18px;border-bottom:1px solid #292d34}.ppt-notes-label{margin-bottom:6px;color:#848c98;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.ppt-notes-title{font-size:21px;font-weight:680;line-height:1.32}.ppt-purpose-block{margin-top:14px;padding:11px 12px;border-left:3px solid #84a8ff;background:#111318}.ppt-purpose-copy{color:#c9ced6;font-size:14px;line-height:1.55}.ppt-notes-draft-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:15px;padding-top:13px;border-top:1px solid #2d3139}.ppt-notes-draft-head .ppt-notes-label{margin:0 0 4px}.ppt-note-meta{color:#8f97a3;font-size:12px}
+  .ppt-notes-tools{display:flex;align-items:center;gap:6px}.ppt-notes-tools .ppt-ui-btn{padding:7px 9px}.ppt-note-editor{width:100%;height:100%;min-height:0;resize:none;border:0;outline:0;background:#171a20;color:#edf0f3;padding:18px;font:400 var(--ppt-note-size,17px)/1.72 Inter,"Noto Sans SC",sans-serif}.ppt-note-editor:focus{box-shadow:inset 0 0 0 1px #3d4654}
+  .ppt-saved{color:#72df99;white-space:nowrap}.ppt-presenter-bottom{display:grid;grid-template-columns:minmax(330px,1fr) auto minmax(110px,1fr);align-items:center;gap:20px;padding:12px 24px;border-top:1px solid #2b2e35;background:#15181d}
+  .ppt-time-dashboard{display:flex;align-items:stretch;min-width:0}.ppt-time-stat{min-width:90px;display:grid;align-content:center;gap:4px;padding:0 16px}.ppt-time-stat:first-child{padding-left:0}.ppt-time-stat+.ppt-time-stat{border-left:1px solid #343943}.ppt-time-label{color:#89919d;font-size:11px;font-weight:700;letter-spacing:.1em}.ppt-time-value{color:#f7f8fa;font:650 23px/1 var(--mono,monospace);font-variant-numeric:tabular-nums}.ppt-time-hint{color:#747c88;font-size:11px;white-space:nowrap}.ppt-time-stat.is-over .ppt-time-label,.ppt-time-stat.is-over .ppt-time-value{color:#ff8a90}.ppt-time-stat.is-remaining .ppt-time-value{color:#72df99}
+  .ppt-control-stack{display:grid;gap:7px;justify-items:center}.ppt-controls,.ppt-session-actions{display:flex;align-items:center;justify-content:center;gap:7px}.ppt-controls .ppt-ui-btn,.ppt-session-actions .ppt-ui-btn{min-width:68px}.ppt-session-actions{padding-top:7px;border-top:1px solid #343943}.ppt-page-state{text-align:right}.ppt-page-state strong{display:block;color:#fff;font-size:17px;margin-bottom:5px}.ppt-page-state span{color:#8f97a3;font:600 13px/1 var(--mono,monospace)}
+  #ppt-presenter[data-layout="slides"] .ppt-presenter-main{grid-template-columns:minmax(0,2.15fr) minmax(260px,.58fr)}#ppt-presenter[data-layout="notes"] .ppt-presenter-main{grid-template-columns:minmax(0,1.15fr) minmax(380px,1fr)}
+  .ppt-dialog{position:fixed;inset:0;z-index:130;display:grid;place-items:center;padding:24px;background:rgba(4,6,9,.72);backdrop-filter:blur(10px)}.ppt-dialog[hidden]{display:none}.ppt-dialog-panel{width:min(720px,calc(100vw - 48px));max-height:min(760px,calc(100vh - 48px));display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;border:1px solid #343943;border-radius:14px;background:#171a20;box-shadow:0 24px 80px rgba(0,0,0,.45)}.ppt-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;border-bottom:1px solid #2b2f37}.ppt-dialog-title{font-size:20px;font-weight:700}.ppt-dialog-body{overflow:auto;padding:18px;color:#d8dce2;font-size:14px;line-height:1.6}.ppt-dialog-section+.ppt-dialog-section{margin-top:22px}.ppt-dialog-section h3{margin:0 0 10px;color:#fff;font-size:15px}.ppt-dialog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ppt-dialog-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid #282c33}.ppt-dialog-row:last-child{border-bottom:0}.ppt-field{display:grid;gap:6px}.ppt-field label{color:#aeb4be;font-size:12px}.ppt-field input{width:100%;border:1px solid #3a3e48;border-radius:8px;background:#101216;color:#fff;padding:9px 10px;font:600 14px Inter,sans-serif}.ppt-check{display:flex;align-items:flex-start;gap:10px}.ppt-check-dot{width:9px;height:9px;margin-top:7px;border-radius:50%;background:#ff6b72}.ppt-check.is-ok .ppt-check-dot{background:#72df99}.ppt-check.is-warn .ppt-check-dot{background:#f0c766}.ppt-summary{width:100%;border-collapse:collapse;font-size:13px}.ppt-summary th,.ppt-summary td{padding:9px 8px;border-bottom:1px solid #2b2f37;text-align:left}.ppt-summary th{color:#9fa6b1;font-weight:600}.ppt-summary td:last-child,.ppt-summary th:last-child{text-align:right}.ppt-muted{color:#8f96a1}.ppt-shortcuts{display:grid;grid-template-columns:auto 1fr;gap:8px 14px}.ppt-shortcuts kbd{min-width:44px;padding:4px 7px;border:1px solid #3a3e48;border-radius:6px;background:#101216;color:#fff;text-align:center;font:600 12px var(--mono,monospace)}
+  .ppt-settings-card{padding:15px;border:1px solid #30353e;border-radius:12px;background:#12151a}.ppt-settings-card+.ppt-settings-card{margin-top:12px}.ppt-settings-card h3{margin:0 0 3px}.ppt-settings-copy{margin:0 0 14px;color:#858d99;font-size:12px}.ppt-switch-row{display:flex;align-items:center;justify-content:space-between;gap:18px;cursor:pointer}.ppt-switch-row input{position:absolute;opacity:0;pointer-events:none}.ppt-switch{width:48px;height:28px;flex:0 0 auto;padding:3px;border:1px solid #434955;border-radius:999px;background:#252a31;transition:.2s}.ppt-switch::after{content:"";display:block;width:20px;height:20px;border-radius:50%;background:#a8afb9;transition:.2s}.ppt-switch-row input:checked+.ppt-switch{border-color:#72df99;background:rgba(114,223,153,.16)}.ppt-switch-row input:checked+.ppt-switch::after{transform:translateX(20px);background:#72df99}.ppt-stepper{display:grid;grid-template-columns:38px minmax(72px,1fr) auto 38px;align-items:center;margin-top:14px;border:1px solid #363c46;border-radius:10px;background:#0d0f13;overflow:hidden}.ppt-stepper button{height:42px;border:0;background:#20242a;color:#fff;font-size:19px;cursor:pointer}.ppt-stepper button:hover{background:#2c323b}.ppt-stepper input{width:100%;height:42px;border:0!important;border-radius:0!important;background:transparent!important;text-align:center;font:650 16px var(--mono,monospace)!important;-moz-appearance:textfield}.ppt-stepper input::-webkit-inner-spin-button,.ppt-stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.ppt-stepper-unit{color:#858d99;font-size:12px}.ppt-segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ppt-segmented.screen{grid-template-columns:repeat(4,1fr)}.ppt-segmented .ppt-ui-btn{min-width:0}.ppt-settings-save{width:100%;margin-top:14px;background:#edf1f5;color:#111318;border-color:#edf1f5}.ppt-ui-btn.ppt-primary,.ppt-ui-btn.ppt-primary:hover{background:#edf1f5;color:#111318;border-color:#edf1f5}.ppt-settings-save:hover{background:#fff}.ppt-settings-save+.ppt-settings-copy{margin:10px 0 0}
+  #overview{z-index:110!important}
+  @media(max-width:1200px){.ppt-presenter-main{grid-template-columns:minmax(0,1.55fr) minmax(280px,.72fr)}}
+  @media(max-width:1100px){.ppt-presenter-bottom{grid-template-columns:minmax(292px,1fr) auto minmax(86px,.6fr);gap:12px}.ppt-time-stat{min-width:82px;padding:0 11px}.ppt-time-value{font-size:20px}.ppt-controls .ppt-ui-btn,.ppt-session-actions .ppt-ui-btn{min-width:60px;padding:8px 9px}}
+  @media(max-width:900px){.ppt-presenter-top{padding:12px 16px;flex-wrap:wrap}.ppt-presenter-top .ppt-presenter-meta{gap:6px}.ppt-presenter-top .ppt-ui-btn{padding:8px 9px}.ppt-presenter-main,#ppt-presenter[data-layout="slides"] .ppt-presenter-main,#ppt-presenter[data-layout="notes"] .ppt-presenter-main{grid-template-columns:minmax(0,1.45fr) minmax(250px,.72fr);gap:12px;padding:12px 16px}.ppt-preview-stack{gap:12px;grid-template-rows:minmax(0,1fr) clamp(104px,20vh,150px)}.ppt-saved{display:none}.ppt-presenter-bottom{grid-template-columns:minmax(270px,1fr) auto 74px;gap:8px;padding:9px 16px}.ppt-time-stat{min-width:0;padding:0 9px}.ppt-time-value{font-size:min(18px,2.5vh)}.ppt-time-hint{max-width:78px;overflow:hidden;text-overflow:ellipsis}.ppt-controls,.ppt-session-actions{gap:5px}.ppt-controls .ppt-ui-btn,.ppt-session-actions .ppt-ui-btn{min-width:52px;padding:7px 8px;font-size:min(12px,1.667vh)}.ppt-page-state strong{font-size:min(14px,1.944vh)}.ppt-dialog-grid{grid-template-columns:1fr}.ppt-segmented.screen{grid-template-columns:repeat(2,1fr)}}
+  @media(max-height:700px){.ppt-presenter-top{padding-top:10px;padding-bottom:10px}.ppt-presenter-main{padding-top:10px;padding-bottom:10px}.ppt-preview-stack{grid-template-rows:minmax(0,1fr) clamp(88px,16vh,118px);gap:10px}.ppt-stage-label{padding:7px 10px}.ppt-notes-head{padding:12px 14px}.ppt-purpose-block{margin-top:10px;padding:8px 10px}.ppt-notes-draft-head{margin-top:10px;padding-top:9px}.ppt-presenter-bottom{padding-top:8px;padding-bottom:8px}.ppt-control-stack{gap:5px}.ppt-session-actions{padding-top:5px}}
+  /* ============ /演讲者模式 ============ */
+</style>
+</head>
+<body>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- ===========================================================
+     SLIDES_HERE —— 替换以下全部 <section class="slide">
+     每页必填：data-slide-id（唯一）、data-title、data-layout
+     可选：class="no-chrome"（封面/结尾页隐藏校训 logo 页码）
+     备注写在下方 SPEAKER_NOTES 数组里，id 必须与 data-slide-id 一致
+     全部版式代码片段见 references/layouts.md
+     =========================================================== -->
+
+<!-- ---------- 封面 ---------- -->
+<section class="slide cover no-chrome" data-slide-id="s01" data-title="封面" data-layout="cover">
+  <div class="cover-photo"><div class="mask"></div></div>
+  <div class="cover-logo">wu-html-ppt</div>
+  <h1 class="cover-title">文献分享与工作汇报</h1>
+  <div class="cover-line"></div>
+  <div class="cover-date"><span>学术汇报示例</span></div>
+  <div class="cover-who"><span>HTML 演示模板</span></div>
+</section>
+
+<!-- ---------- 章节页 ---------- -->
+<section class="slide section" data-slide-id="s02" data-title="研究背景" data-layout="section">
+  <div class="sec-deco-tl"></div>
+  <div class="sec-deco-br"></div>
+  <div class="sec-num">01</div>
+  <h2 class="sec-title">研究背景</h2>
+  <div class="sec-line"></div>
+  <div class="brand"></div>
+  <div class="pg"></div>
+</section>
+
+<!-- ---------- 内容页（示例：双栏对照） ---------- -->
+<section class="slide top" data-slide-id="s03" data-title="双栏对照示例" data-layout="content-duo">
+  <div class="titlebar">
+    <div class="title-icon"><span class="p1"></span><span class="p2"></span></div>
+    <h2 class="title-h2">双栏对照：<span class="sub">两种机制</span></h2>
+  </div>
+  <div class="title-rule"></div>
+  <div class="body">
+    <div class="grid g2" style="flex:1;min-height:0">
+      <!-- 内容少的卡片：ul.tick.fill 让要点均匀撑满；底部 .keybar 自然被推到卡底
+           （不要再给 keybar 加 .to-bottom —— margin-top:auto 会抢光剩余空间，列表就撑不开了） -->
+      <div class="card">
+        <div class="card-h">左栏标题</div>
+        <p class="card-p">一句话说明这一栏的核心论点，让读者不往下看也能抓住意思。</p>
+        <ul class="tick fill" style="margin-top:14px;font-size:28px">
+          <li>要点一：写完整的一句话，不要只写一个词</li>
+          <li>要点二：带一个数字或对比更有说服力</li>
+          <li>要点三：和右栏形成对照，标题措辞对仗</li>
+          <li>要点四：内容少时把字号放大，让要点均匀撑满卡片</li>
+        </ul>
+        <div class="keybar" style="margin-top:16px"><span class="kb">这一栏的结论：<em>用一句话收住</em></span></div>
+      </div>
+      <div class="card">
+        <div class="card-h">右栏标题</div>
+        <p class="card-p">一句话说明这一栏的核心论点，让读者不往下看也能抓住意思。</p>
+        <ul class="tick fill" style="margin-top:14px;font-size:28px">
+          <li>要点一：写完整的一句话，不要只写一个词</li>
+          <li>要点二：带一个数字或对比更有说服力</li>
+          <li>要点三：和左栏形成对照，标题措辞对仗</li>
+          <li>要点四：内容少时把字号放大，让要点均匀撑满卡片</li>
+        </ul>
+        <div class="keybar" style="margin-top:16px"><span class="kb">这一栏的结论：<em>用一句话收住</em></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="conclusion" style="margin-top:22px">结论：<em>把关键结论写在这里</em></div>
+  <div class="brand"></div>
+  <div class="pg"></div>
+</section>
+
+<!-- ---------- 结尾页 ---------- -->
+<section class="slide cover no-chrome" data-slide-id="s04" data-title="结尾" data-layout="ending">
+  <div class="cover-photo"><div class="mask"></div></div>
+  <div class="cover-logo">wu-html-ppt</div>
+  <h1 class="cover-title">敬请批评指正</h1>
+  <div class="cover-line"></div>
+  <div class="cover-date"><span>学术汇报示例</span></div>
+  <div class="cover-who"><span>HTML 演示模板</span></div>
+</section>
+
+</main>
+</div>
+
+<!-- ============ 舞台外 chrome ============ -->
+<div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+<div class="deck-hint">← → 翻页 · E 编辑文字 · Ctrl+S 保存 · Esc 总览 · B 关动效 · P 演讲模式 · F 全屏</div>
+<div class="nav-fb" id="nav-fb">
+  <button type="button" data-dir="-1" title="上一页">&#9664;</button>
+  <button type="button" data-dir="1" title="下一页">&#9654;</button>
+</div>
+<button id="ppt-presenter-btn" type="button"><span class="ppt-key">P</span>演讲模式</button>
+
+<!-- ============ 总览（Esc） ============ -->
+<div id="overview">
+  <div class="ov-head"><strong>选择页面</strong><span>Esc 返回</span></div>
+  <div class="ov-grid" id="overview-grid"></div>
+</div>
+
+<!-- ============ 行内编辑 ============ -->
+<div class="edit-hotzone" id="editHotzone"></div>
+<button class="edit-toggle" id="editToggle" title="编辑模式（E）">✏️</button>
+<div class="edit-file-tools" aria-label="文稿文件">
+  <button id="editLinkFile" type="button">关联原文件</button>
+  <button id="editSaveFile" type="button">保存</button>
+  <button id="editSaveCopy" type="button">另存为</button>
+  <label id="editColumnsControl" hidden>栏宽 <select id="editColumns">
+    <option value="">默认</option><option value="equal">均分</option>
+    <option value="left">左宽右窄</option><option value="right">左窄右宽</option>
+  </select></label>
+  <label id="editSpanControl" hidden>主图 <select id="editSpan">
+    <option value="">左栏</option><option value="wide">跨两栏</option>
+  </select></label>
+  <label id="editCardControl" hidden>右栏卡片 <select id="editCardCount">
+    <option value="">显示三张</option><option value="1">隐藏第 1 张</option>
+    <option value="2">隐藏第 2 张</option><option value="3">隐藏第 3 张</option>
+  </select></label>
+  <span id="editDirty" hidden>有改动未保存</span>
+</div>
+<div class="edit-file-status" id="editFileStatus" role="status"></div>
+
+<script>
+/* ===========================================================
+   演讲备注：id 必须与每页 data-slide-id 一致
+   字段：title / purpose / talk[] / transition / minutes / section
+   =========================================================== */
+const SPEAKER_NOTES = [
+  { id: 's01', title: '封面', purpose: '开场与自我介绍', section: '开场', minutes: 0.5,
+     talk: ['本次分享一篇文献'], transition: '进入研究背景' },
+  { id: 's02', title: '研究背景', purpose: '章节过渡', section: '研究背景', minutes: 0.3,
+     talk: ['这一部分讲清楚问题从哪来'], transition: '进入正文' },
+  { id: 's03', title: '双栏对照示例', purpose: '说明两类机制', section: '研究背景', minutes: 1.5,
+     talk: ['左栏要点', '右栏要点'], transition: '所以需要领域约束' },
+  { id: 's04', title: '结尾', purpose: '致谢与提问', section: '结尾', minutes: 0.5,
+     talk: ['欢迎批评指正'], transition: '' }
+];
+window.__SPEAKER_NOTES__ = SPEAKER_NOTES;
+window.__PPT_LEGACY_NOTE_KEY__ = null;
+
+
+/* ===========================================================
+   引擎：固定舞台缩放 + 切页 + 键盘/滚轮/触摸 + 总览 + 行内编辑
+   对外暴露 slides / total / idx / go / overviewOn / toggleOverview
+   / __lowPowerMode / __setLowPowerMode，供演讲者视图耦合。
+   =========================================================== */
+const query = new URLSearchParams(location.search);
+const MODE = query.get('mode') || 'deck';          // deck | presenter | audience | preview
+const slides = Array.from(document.querySelectorAll('.slide'));
+const total = slides.length;
+let idx = 0;
+let overviewOn = false;
+
+const stage = document.getElementById('deckStage');
+const progressFill = document.getElementById('progressFill');
+
+function setupStageScale(){
+  const scale = () => {
+    const f = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    const x = (window.innerWidth - 1920 * f) / 2;
+    const y = (window.innerHeight - 1080 * f) / 2;
+    stage.style.transform = `translate(${x}px, ${y}px) scale(${f})`;
+  };
+  scale();
+  window.addEventListener('resize', scale);
+}
+
+/* 导航：go(i, {force}) —— 演讲者视图会带 force 调用 */
+function go(n, opts){
+  const next = Math.max(0, Math.min(total - 1, n));
+  if (next === idx && !(opts && opts.force)) return;
+  idx = next;
+  slides.forEach((s, i) => {
+    s.classList.toggle('active', i === idx);
+    s.classList.toggle('visible', i === idx);
+  });
+  if (progressFill) progressFill.style.width = ((idx + 1) / total * 100) + '%';
+  try { localStorage.setItem('wu-html-ppt-page', String(idx)); } catch (e) {}
+  window.__pptPresenter?.onSlideChange(idx);
+  if (overviewOn) renderOverview();
+  refreshPanelEditor();
+}
+const next = () => go(idx + 1);
+const prev = () => go(idx - 1);
+
+const SLIDE_HEADING = '.titlebar .title-h2, .sec-title, .cover-title';
+function slideTitle(slide){
+  return slide?.querySelector(SLIDE_HEADING)?.textContent.trim() || slide?.dataset.title || '';
+}
+
+/* ---------- 总览（Esc） ---------- */
+function renderOverview(){
+  const grid = document.getElementById('overview-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  slides.forEach((s, i) => {
+    const title = slideTitle(s) || `第 ${i + 1} 页`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ov-item' + (i === idx ? ' is-current' : '');
+    btn.innerHTML = `<span class="ov-no">${String(i + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}</span>` +
+                    `<span class="ov-title">${title.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</span>` +
+                    `<span class="ov-meta">${s.dataset.layout || ''}</span>`;
+    btn.onclick = () => { toggleOverview(false); go(i, { force: true }); };
+    grid.appendChild(btn);
+  });
+  requestAnimationFrame(() => grid.querySelector('.is-current')?.scrollIntoView({ block: 'nearest' }));
+}
+function toggleOverview(force){
+  overviewOn = typeof force === 'boolean' ? force : !overviewOn;
+  document.body.classList.toggle('overview-on', overviewOn);
+  if (overviewOn) renderOverview();
+}
+
+/* ---------- 低功耗模式（关动效） ---------- */
+let lowPower = false;
+window.__lowPowerMode = false;
+window.__setLowPowerMode = (v, opts) => {
+  lowPower = !!v;
+  window.__lowPowerMode = lowPower;
+  document.body.classList.toggle('low-power', lowPower);
+  if (!opts || opts.persist !== false) {
+    try { localStorage.setItem('wu-html-ppt-lowpower', lowPower ? '1' : '0'); } catch (e) {}
+  }
+};
+try { if (localStorage.getItem('wu-html-ppt-lowpower') === '1') window.__setLowPowerMode(true, { persist: false }); } catch (e) {}
+
+/* ---------- 键盘 ---------- */
+document.addEventListener('keydown', (e) => {
+  if (window.__pptPresenter?.handleKey(e)) return;          // 演讲者视图优先接管
+  if (e.target?.matches?.('input,textarea,select,[contenteditable="true"]')) return;
+  const key = e.key?.toLowerCase();
+  if (e.key === 'Escape') { e.preventDefault(); toggleOverview(); return; }
+  if (key === 'b' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    e.preventDefault(); window.__setLowPowerMode(!lowPower); return;
+  }
+  if (overviewOn) return;
+  if (key === 'e') { editor.toggle(); return; }
+  if (['ArrowRight', 'PageDown', ' ', 'ArrowDown'].includes(e.key)) { e.preventDefault(); next(); return; }
+  if (['ArrowLeft', 'PageUp', 'ArrowUp'].includes(e.key)) { e.preventDefault(); prev(); return; }
+  if (e.key === 'Home') { e.preventDefault(); go(0); return; }
+  if (e.key === 'End') { e.preventDefault(); go(total - 1); return; }
+  if (key === 'f') {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  }
+});
+
+/* ---------- 滚轮 / 触摸 ---------- */
+let wheelTO = null, wheelAcc = 0;
+document.addEventListener('wheel', (e) => {
+  if (overviewOn || MODE === 'preview') return;
+  wheelAcc += e.deltaY + e.deltaX;
+  if (Math.abs(wheelAcc) > 50) { go(idx + (wheelAcc > 0 ? 1 : -1)); wheelAcc = 0; }
+  clearTimeout(wheelTO); wheelTO = setTimeout(() => { wheelAcc = 0; }, 150);
+}, { passive: true });
+
+let tx = 0, ty = 0;
+document.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+document.addEventListener('touchend', (e) => {
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(idx + (dx < 0 ? 1 : -1));
+}, { passive: true });
+
+/* ---------- 屏幕翻页按钮 ---------- */
+document.getElementById('nav-fb')?.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-dir]');
+  if (!b) return;
+  e.stopPropagation();
+  go(idx + parseInt(b.dataset.dir, 10));
+});
+
+/* ---------- 行内编辑 ---------- */
+const EDIT_SEL = '.title-h2, .card-h, .card-p, .conclusion, .metric .num, .metric .lab, ' +
+                 '.keybar, .tag, .img-cap, .cover-title, .cover-date span, .cover-who span, ' +
+                 '.sec-title, .seq, .formula, ul.tick li, table.t td, table.t th';
+const INLINE_EDIT_FIELD = 'p, span, h1, h2, h3, h4, h5, h6';
+const EDIT_PARAGRAPH = 'div, p, h1, h2, h3, h4, h5, h6';
+
+function normalizeEditParagraphs(field) {
+  if (!field.matches(INLINE_EDIT_FIELD)) return;
+
+  // Block wrappers from Enter or paste can be parsed outside a text field after export.
+  for (const paragraph of field.querySelectorAll(EDIT_PARAGRAPH)) {
+    if (paragraph.previousSibling && paragraph.previousSibling.nodeName !== 'BR') {
+      paragraph.before(document.createElement('br'));
+    }
+    if (paragraph.nextSibling && paragraph.nextSibling.nodeName !== 'BR' &&
+        paragraph.lastChild?.nodeName !== 'BR') {
+      paragraph.after(document.createElement('br'));
+    }
+    paragraph.replaceWith(...paragraph.childNodes);
+  }
+}
+
+const EDITABLE_FIELDS = EDIT_SEL + ', [data-editable]';
+function editableFields(container){
+  return [...container.querySelectorAll(EDITABLE_FIELDS)].filter(field =>
+    !field.parentElement.closest(EDITABLE_FIELDS) && !field.closest('[data-no-edit],[contenteditable="false"]'));
+}
+
+const editFields = editableFields(stage);
+const panelGrids = [...stage.querySelectorAll('.panel-grid')];
+const hideableCards = '.panels-side-three > .panel-stack > .card';
+const allHideableCards = [...stage.querySelectorAll(hideableCards)];
+const layoutControls = {
+  columns: document.getElementById('editColumns'),
+  span: document.getElementById('editSpan'),
+  cards: document.getElementById('editCardCount'),
+};
+function currentPanelGrid(){
+  return slides[idx]?.querySelector('.panel-grid');
+}
+
+function refreshPanelEditor(){
+  const grid = currentPanelGrid();
+  const cards = grid ? [...grid.querySelectorAll(hideableCards)] : [];
+  const allowWidths = grid?.matches('.panels-side-six,.panels-side-three,.panels-wide-top,.panels-two-three');
+  const allowSpan = grid?.matches('.panels-side-six,.panels-side-three') && grid.firstElementChild?.matches('figure');
+  layoutControls.columns.parentElement.hidden = !allowWidths || grid?.dataset.panelSpan === 'wide';
+  layoutControls.span.parentElement.hidden = !allowSpan;
+  layoutControls.cards.parentElement.hidden = cards.length !== 3;
+  layoutControls.columns.value = grid?.dataset.panelWidth || '';
+  layoutControls.span.value = grid?.dataset.panelSpan || '';
+  const hiddenCard = cards.findIndex(card => card.hidden);
+  layoutControls.cards.value = hiddenCard === -1 ? '' : String(hiddenCard + 1);
+}
+
+function copyAttribute(source, target, attribute){
+  const value = source.getAttribute(attribute);
+  if (value === null) target.removeAttribute(attribute);
+  else target.setAttribute(attribute, value);
+}
+const openedSlideMarkup = stage.innerHTML;
+const openedDeckTitle = document.title;
+const fileStatus = document.getElementById('editFileStatus');
+const dirtyLabel = document.getElementById('editDirty');
+
+const editor = {
+  isActive: false,
+  file: null,
+  diskText: null,
+  pending: false,
+  statusTimer: null,
+  changeNumber: 0,
+  savedChange: 0,
+  markChanged(){
+    this.changeNumber++;
+    dirtyLabel.hidden = false;
+  },
+  report(message, temporary = false){
+    clearTimeout(this.statusTimer);
+    fileStatus.textContent = message;
+    if (temporary) this.statusTimer = setTimeout(() => { fileStatus.textContent = ''; }, 4200);
+  },
+  toggle(){
+    this.isActive = !this.isActive;
+    document.body.classList.toggle('editing', this.isActive);
+    document.getElementById('editToggle')?.classList.toggle('active', this.isActive);
+    for (const field of editFields) {
+      if (this.isActive) field.setAttribute('contenteditable', 'true');
+      else field.removeAttribute('contenteditable');
+    }
+  },
+  async linkOriginal(){
+    if (this.pending) return;
+    if (this.file) {
+      this.report('已关联 ' + this.file.name, true);
+      return;
+    }
+    if (typeof window.showOpenFilePicker !== 'function') {
+      this.report('当前浏览器无法直接保存，可在编辑栏使用「另存为」。');
+      return;
+    }
+    this.pending = true;
+    try {
+      const [file] = await window.showOpenFilePicker({
+        types: [{ description: 'HTML 汇报', accept: { 'text/html': ['.html', '.htm'] } }]
+      });
+      const diskText = await (await file.getFile()).text();
+      const selected = new DOMParser().parseFromString(diskText, 'text/html');
+      if (selected.title !== openedDeckTitle || selected.getElementById('deckStage')?.innerHTML !== openedSlideMarkup) {
+        this.report('所选文件与打开时的稿件不同。请核对文件，必要时先另存当前修改。');
+        return;
+      }
+      this.file = file;
+      this.diskText = diskText;
+      this.report('已关联 ' + file.name + '，按 Ctrl+S 保存。', true);
+    } catch (error) {
+      const message = error.name === 'AbortError' ? '已取消关联。' : '无法关联文件，可在编辑栏使用「另存为」。';
+      this.report(message, error.name === 'AbortError');
+    } finally {
+      this.pending = false;
+    }
+  },
+  editedHtml(root){
+    const targetStage = root.querySelector('#deckStage');
+    const targetFields = editableFields(targetStage);
+    const targetGrids = targetStage.querySelectorAll('.panel-grid');
+    const targetCards = targetStage.querySelectorAll(hideableCards);
+    if (editFields.length !== targetFields.length || panelGrids.length !== targetGrids.length ||
+        allHideableCards.length !== targetCards.length) throw new Error('Deck structure changed while editing');
+    for (const [index, field] of editFields.entries()) {
+      normalizeEditParagraphs(field);
+      const target = targetFields[index];
+      target.innerHTML = field.innerHTML;
+      target.removeAttribute('contenteditable');
+    }
+    for (const [index, slide] of targetStage.querySelectorAll('.slide').entries()) {
+      const title = slideTitle(slides[index]);
+      if (title) slide.dataset.title = title;
+    }
+    for (const [index, grid] of panelGrids.entries()) {
+      copyAttribute(grid, targetGrids[index], 'data-panel-width');
+      copyAttribute(grid, targetGrids[index], 'data-panel-span');
+    }
+    for (const [index, card] of allHideableCards.entries()) {
+      copyAttribute(card, targetCards[index], 'hidden');
+    }
+    return '<!DOCTYPE html>\n' + root.outerHTML;
+  },
+  async save(){
+    if (this.pending) return;
+    if (!this.file) return this.linkOriginal();
+
+    this.pending = true;
+    this.report('正在保存…');
+    let writable;
+    try {
+      const permission = await this.file.requestPermission({ mode: 'readwrite' });
+      if (permission !== 'granted') {
+        this.report('没有获得文件写入权限，可重试或使用「另存为」。');
+        return;
+      }
+      if (await (await this.file.getFile()).text() !== this.diskText) {
+        this.report('磁盘上的文件已有更新。请先核对新版，可用「另存为」保留当前修改。');
+        return;
+      }
+      const diskDocument = new DOMParser().parseFromString(this.diskText, 'text/html');
+      const output = this.editedHtml(diskDocument.documentElement);
+      const savingChange = this.changeNumber;
+      writable = await this.file.createWritable({ mode: 'exclusive' });
+      await writable.write(output);
+      if (await (await this.file.getFile()).text() !== this.diskText) {
+        await writable.abort();
+        this.report('磁盘上的文件已有更新。请先核对新版，可用「另存为」保留当前修改。');
+        return;
+      }
+      await writable.close();
+      this.diskText = output;
+      this.savedChange = savingChange;
+      const clean = this.changeNumber === this.savedChange;
+      dirtyLabel.hidden = clean;
+      this.report(clean ? '已保存到原文件 ' + this.file.name : '已写回原文件，仍有新改动未保存。', true);
+    } catch (error) {
+      if (writable) await writable.abort().catch(() => {});
+      this.report('保存失败，当前修改仍在页面中。可重试或使用「另存为」。');
+    } finally {
+      this.pending = false;
+    }
+  },
+  saveCopy(){
+    const root = this.diskText
+      ? new DOMParser().parseFromString(this.diskText, 'text/html').documentElement
+      : document.documentElement.cloneNode(true);
+    root.querySelector('body').classList.remove('editing', 'ui-active', 'overview-on');
+    root.querySelector('#editToggle').classList.remove('active', 'show');
+    root.querySelector('#editFileStatus').textContent = '';
+    root.querySelector('#overview-grid').replaceChildren();
+    root.querySelector('#editDirty').hidden = true;
+    const output = this.editedHtml(root);
+    const blob = new Blob([output], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (openedDeckTitle || 'deck') + '.html';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+};
+document.getElementById('editToggle')?.addEventListener('click', () => editor.toggle());
+document.getElementById('editLinkFile')?.addEventListener('click', () => editor.linkOriginal());
+document.getElementById('editSaveFile')?.addEventListener('click', () => editor.save());
+document.getElementById('editSaveCopy')?.addEventListener('click', () => editor.saveCopy());
+stage.addEventListener('input', event => {
+  if (editor.isActive && event.target.isContentEditable) editor.markChanged();
+});
+layoutControls.columns.addEventListener('change', () => {
+  const grid = currentPanelGrid();
+  if (!grid) return;
+  grid.dataset.panelWidth = layoutControls.columns.value;
+  editor.markChanged();
+});
+layoutControls.span.addEventListener('change', () => {
+  const grid = currentPanelGrid();
+  if (!grid) return;
+  grid.dataset.panelSpan = layoutControls.span.value;
+  refreshPanelEditor();
+  editor.markChanged();
+});
+layoutControls.cards.addEventListener('change', () => {
+  const grid = currentPanelGrid();
+  if (!grid) return;
+  const hiddenIndex = Number(layoutControls.cards.value) - 1;
+  grid.querySelectorAll(hideableCards).forEach((card, index) => { card.hidden = index === hiddenIndex; });
+  editor.markChanged();
+});
+window.addEventListener('beforeunload', event => {
+  if (editor.changeNumber === editor.savedChange) return;
+  event.preventDefault();
+  event.returnValue = '';
+});
+document.addEventListener('beforeinput', (e) => {
+  if (e.inputType !== 'insertParagraph' || e.isComposing || !e.cancelable) return;
+  const field = e.target;
+  if (!field.matches('[contenteditable="true"]') || !field.matches(INLINE_EDIT_FIELD)) return;
+
+  // Insert a soft break while keeping native undo. Save normalizes unsupported editors.
+  if (document.execCommand('insertLineBreak')) e.preventDefault();
+});
+const hotzone = document.getElementById('editHotzone');
+const editToggle = document.getElementById('editToggle');
+let hideTO = null;
+const showEdit = () => { clearTimeout(hideTO); editToggle?.classList.add('show'); };
+const hideEdit = () => { hideTO = setTimeout(() => { if (!editor.isActive) editToggle?.classList.remove('show'); }, 400); };
+hotzone?.addEventListener('mouseenter', showEdit);
+hotzone?.addEventListener('mouseleave', hideEdit);
+editToggle?.addEventListener('mouseenter', showEdit);
+editToggle?.addEventListener('mouseleave', hideEdit);
+hotzone?.addEventListener('click', () => editor.toggle());
+document.addEventListener('keydown', (e) => {
+  if (MODE !== 'deck' || document.body.classList.contains('ppt-presenter')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key?.toLowerCase() === 's') {
+    e.preventDefault();
+    editor.save();
+  }
+});
+
+/* ---------- chrome 自动隐藏 ---------- */
+let uiTimer = null;
+const wakeUi = () => {
+  document.body.classList.add('ui-active');
+  clearTimeout(uiTimer);
+  uiTimer = setTimeout(() => document.body.classList.remove('ui-active'), 2600);
+};
+document.addEventListener('mousemove', wakeUi, { passive: true });
+
+/* ---------- 启动 ---------- */
+setupStageScale();
+const startAt = Math.max(0, Math.min(total - 1, (parseInt(query.get('slide') || '1', 10) || 1) - 1));
+go(startAt, { force: true });
+wakeUi();
+
+
+/* ===========================================================
+   演讲者视图（移植自 guizang-ppt-skill，已移除排练与自动翻页）
+   =========================================================== */
+window.__pptPresenter=(()=>{
+  const query=new URLSearchParams(location.search);
+  const requestedMode=query.get('mode')||'deck';
+  const originalTitle=document.title;
+  const notes=()=>Array.isArray(window.__SPEAKER_NOTES__)?window.__SPEAKER_NOTES__:[];
+  const slideId=i=>slides[i]?.dataset.slideId||`slide-${String(i+1).padStart(2,'0')}`;
+  const storageKey=name=>`wu-html-ppt-${name}:${location.pathname}`;
+  let mode='deck',session=query.get('session')||Math.random().toString(36).slice(2),audienceWindow=null;
+  let channel=null,transportReady=false,popupBlocked=false,audienceOpenedAt=0,lastAckAt=0,lastAckIndex=-1,lastAckSeq=-1,seq=0,lastPingAt=0;
+  let renderedNoteId='',saveTimer=0,noteSize=Number(localStorage.getItem('wu-html-ppt-note-size')||17),presenterFrameObserver=null;
+  let elapsed=0,timerRunning=false,timerStartedAt=0,timedSlideIndex=idx,slideTimerStartedAt=0,slideElapsed=Array(total).fill(0);
+  let presenterOverviewOn=false,lowPowerBeforePresenter=window.__lowPowerMode;
+  let layoutMode=localStorage.getItem(storageKey('layout'))||'balanced';
+  let screenMode='normal',audienceFrozen=false;
+  let annotationTool='none',annotationPointerDown=false,annotationStart=null,draftCircle=null,circles=[],audienceCircles=[];
+  let laserPoint=null,audienceLaser=null,laserHideAt=0,audienceLaserHideAt=0,lastLaserSent=0;
+  const seenNonces=[],seenNonceSet=new Set();
+  const syncKey=()=>`wu-html-ppt-sync:${location.pathname}:${session}`;
+  const channelName=()=>`guizang-ppt:${location.pathname}:${session}`;
+
+  function noteAt(i){
+    const id=slideId(i);
+    const note=notes().find(n=>n.id===id)||{id,purpose:'—',talk:[],transition:''};
+    return {...note,title:slideTitle(slides[i])||note.title||`第 ${i+1} 页`};
+  }
+  function slideLabel(i){return `${i+1} / ${total} · ${noteAt(i).title||slideId(i)}`;}
+  function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+  function valueLines(value){
+    if(Array.isArray(value))return value.filter(Boolean).map(x=>`• ${x}`).join('\n');
+    return value?String(value):'';
+  }
+  function generatedNote(n){
+    const parts=[];
+    if(Array.isArray(n.talk)&&n.talk.length)parts.push(`【讲述要点】\n${valueLines(n.talk)}`);
+    if(n.transition)parts.push(`【转场】\n${n.transition}`);
+    const optional=[['舞台提示',n.cue],['互动',n.interaction],['表达提示',n.delivery],['翻页时机',n.advance],['备用方案',n.fallback],['读音提醒',n.pronunciation]];
+    optional.forEach(([label,value])=>{const text=valueLines(value);if(text)parts.push(`【${label}】\n${text}`);});
+    return parts.join('\n\n')||'—';
+  }
+  function noteStorageKey(id){return `wu-html-ppt-note:${location.pathname}:${id}`;}
+  function loadNoteValue(id,i,n){
+    const saved=localStorage.getItem(noteStorageKey(id));
+    if(saved!==null)return saved;
+    const prefix=window.__PPT_LEGACY_NOTE_KEY__;
+    if(prefix){
+      const legacy=localStorage.getItem(`${prefix}:${i}`);
+      if(legacy!==null){localStorage.setItem(noteStorageKey(id),legacy);return legacy;}
+    }
+    return generatedNote(n);
+  }
+  function frameUrl(targetMode,i){
+    const url=new URL(location.href);url.hash='';
+    url.searchParams.set('mode',targetMode);url.searchParams.set('session',session);url.searchParams.set('slide',String(i+1));
+    return url.href;
+  }
+  function postPreviewGoto(frame,i){
+    try{frame.contentWindow?.postMessage({__wuPptSync:1,session,role:'presenter',type:'preview-goto',index:i},'*');}catch(e){}
+  }
+  function updatePreviewFrame(frame,i){
+    frame.dataset.slide=String(i);
+    if(!frame.dataset.previewBound){frame.dataset.previewBound='1';frame.addEventListener('load',()=>postPreviewGoto(frame,Number(frame.dataset.slide)));}
+    if(!frame.getAttribute('src'))frame.src=frameUrl('preview',i);else postPreviewGoto(frame,i);
+  }
+  function plannedMsAt(i){
+    const minutes=Number(noteAt(i).minutes);
+    return Number.isFinite(minutes)&&minutes>0?minutes*60000:null;
+  }
+  function totalPlannedMs(){
+    const values=Array.from({length:total},(_,i)=>plannedMsAt(i));
+    return values.length&&values.every(Number.isFinite)?values.reduce((sum,x)=>sum+x,0):null;
+  }
+  function sectionInfo(i){
+    const name=String(noteAt(i).section||'').trim();
+    if(!name)return null;
+    let first=i,last=i;
+    while(first>0&&String(noteAt(first-1).section||'').trim()===name)first--;
+    while(last<total-1&&String(noteAt(last+1).section||'').trim()===name)last++;
+    const targets=[];for(let x=first;x<=last;x++)targets.push(plannedMsAt(x));
+    const planned=targets.every(Number.isFinite)?targets.reduce((sum,x)=>sum+x,0):null;
+    const used=slideElapsed.slice(first,last+1).reduce((sum,x)=>sum+x,0)+(timerRunning&&timedSlideIndex>=first&&timedSlideIndex<=last?Date.now()-slideTimerStartedAt:0);
+    return{name,position:i-first+1,count:last-first+1,planned,used};
+  }
+  function durationText(ms){
+    const value=Math.max(0,Math.round(Number(ms)||0)),seconds=Math.floor(value/1000);
+    const hours=Math.floor(seconds/3600),minutes=Math.floor((seconds%3600)/60),secs=seconds%60;
+    return hours?`${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(secs).padStart(2,'0')}`:`${String(minutes).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+  }
+  function signedDuration(ms){return `${ms>=0?'+':'−'}${durationText(Math.abs(ms))}`;}
+  function clockTime(timestamp){return new Date(timestamp).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+
+  function fitFrame(frame){
+    const viewport=frame?.closest('.ppt-frame-viewport');
+    if(!viewport)return;
+    const availableWidth=viewport.clientWidth,availableHeight=viewport.clientHeight;
+    if(!availableWidth||!availableHeight)return;
+    const width=Math.min(availableWidth,availableHeight*(16/9)),height=width*(9/16);
+    frame.style.width=`${width}px`;frame.style.height=`${height}px`;
+    if(frame.id==='ppt-current-frame')sizeInk(document.getElementById('ppt-presenter-ink'),width,height);
+  }
+  function fitPresenterFrames(){
+    fitFrame(document.getElementById('ppt-current-frame'));
+    fitFrame(document.getElementById('ppt-next-frame'));
+  }
+  function sizeInk(canvas,width,height){
+    if(!canvas||!width||!height)return;
+    canvas.style.width=`${width}px`;canvas.style.height=`${height}px`;
+    const dpr=Math.min(devicePixelRatio||1,2),pixelWidth=Math.round(width*dpr),pixelHeight=Math.round(height*dpr);
+    if(canvas.width!==pixelWidth||canvas.height!==pixelHeight){canvas.width=pixelWidth;canvas.height=pixelHeight;}
+  }
+  function drawEllipse(ctx,circle,width,height,alpha=1){
+    const x1=circle.x1*width,y1=circle.y1*height,x2=circle.x2*width,y2=circle.y2*height;
+    ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle='#ff4f59';ctx.lineWidth=Math.max(3,width*.004);ctx.lineCap='round';
+    ctx.beginPath();ctx.ellipse((x1+x2)/2,(y1+y2)/2,Math.abs(x2-x1)/2,Math.abs(y2-y1)/2,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
+  function drawInk(canvas,list,laser,draft){
+    if(!canvas)return;const width=canvas.clientWidth,height=canvas.clientHeight;if(!width||!height)return;
+    sizeInk(canvas,width,height);const dpr=canvas.width/width,ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+    (list||[]).forEach(circle=>drawEllipse(ctx,circle,width,height));
+    if(draft)drawEllipse(ctx,draft,width,height,.72);
+    if(laser){
+      const x=laser.x*width,y=laser.y*height,r=Math.max(6,width*.007);
+      const glow=ctx.createRadialGradient(x,y,0,x,y,r*2.8);glow.addColorStop(0,'rgba(255,255,255,.98)');glow.addColorStop(.2,'rgba(255,64,72,.98)');glow.addColorStop(1,'rgba(255,64,72,0)');
+      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,r*2.8,0,Math.PI*2);ctx.fill();
+    }
+  }
+  function renderInks(){
+    const now=Date.now();if(now>laserHideAt)laserPoint=null;if(now>audienceLaserHideAt)audienceLaser=null;
+    drawInk(document.getElementById('ppt-presenter-ink'),circles,laserPoint,draftCircle);
+    drawInk(document.getElementById('ppt-audience-ink'),audienceCircles,audienceLaser,null);
+  }
+  function setAnnotationTool(tool){
+    annotationTool=annotationTool===tool?'none':tool;annotationPointerDown=false;draftCircle=null;
+    const canvas=document.getElementById('ppt-presenter-ink');canvas?.classList.toggle('is-active',annotationTool!=='none');
+    document.querySelectorAll('[data-ppt-tool]').forEach(button=>button.classList.toggle('is-active',button.dataset.pptTool===annotationTool));
+    renderInks();
+  }
+  function annotationPoint(event){
+    const canvas=event.currentTarget,rect=canvas.getBoundingClientRect();
+    return{x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};
+  }
+  function onAnnotationPointerDown(event){
+    if(annotationTool!=='circle')return;event.preventDefault();annotationPointerDown=true;annotationStart=annotationPoint(event);draftCircle={x1:annotationStart.x,y1:annotationStart.y,x2:annotationStart.x,y2:annotationStart.y};event.currentTarget.setPointerCapture?.(event.pointerId);renderInks();
+  }
+  function onAnnotationPointerMove(event){
+    if(annotationTool==='laser'){
+      const point=annotationPoint(event);laserPoint=point;laserHideAt=Date.now()+650;
+      if(Date.now()-lastLaserSent>32){lastLaserSent=Date.now();emit({type:'laser',index:idx,point},{persist:false});}renderInks();return;
+    }
+    if(annotationTool==='circle'&&annotationPointerDown&&draftCircle){const point=annotationPoint(event);draftCircle.x2=point.x;draftCircle.y2=point.y;renderInks();}
+  }
+  function onAnnotationPointerUp(event){
+    if(annotationTool!=='circle'||!annotationPointerDown||!draftCircle)return;event.preventDefault();annotationPointerDown=false;
+    const circle={...draftCircle};draftCircle=null;
+    if(Math.abs(circle.x2-circle.x1)>.012&&Math.abs(circle.y2-circle.y1)>.012){circles.push(circle);emit({type:'circle',index:idx,circle});}
+    renderInks();
+  }
+  function onAnnotationPointerLeave(){
+    if(annotationTool==='laser'){laserPoint=null;emit({type:'laser',index:idx,point:null},{persist:false});renderInks();}
+  }
+  function clearAnnotations(broadcast=true){circles=[];draftCircle=null;laserPoint=null;if(broadcast)emit({type:'clear',index:idx});renderInks();}
+
+  function buildPresenterOverview(){
+    const grid=document.getElementById('ppt-presenter-overview-grid');if(!grid)return;grid.innerHTML='';
+    slides.forEach((slide,i)=>{
+      const n=noteAt(i),button=document.createElement('button');button.type='button';button.className=`ppt-overview-page${i===idx?' is-current':''}`;
+      button.innerHTML=`<span class="ppt-overview-page-no">${String(i+1).padStart(2,'0')} / ${String(total).padStart(2,'0')}</span><span class="ppt-overview-page-title">${escapeHTML(n.title||slideId(i))}</span><span class="ppt-overview-page-meta"><span>${escapeHTML(n.section||'未分组')}</span><span>${Math.round(((i+1)/total)*100)}%</span></span>`;
+      button.onclick=()=>{togglePresenterOverview(false);go(i,{force:true});};grid.appendChild(button);
+    });
+    requestAnimationFrame(()=>grid.querySelector('.is-current')?.scrollIntoView({block:'nearest',inline:'nearest'}));
+  }
+  function togglePresenterOverview(force){
+    presenterOverviewOn=typeof force==='boolean'?force:!presenterOverviewOn;
+    if(presenterOverviewOn&&annotationTool!=='none')setAnnotationTool('none');
+    const stack=document.querySelector('.ppt-preview-stack'),overview=document.getElementById('ppt-presenter-overview');
+    stack?.classList.toggle('is-overview',presenterOverviewOn);if(overview)overview.hidden=!presenterOverviewOn;
+    const button=document.getElementById('ppt-grid');if(button){button.classList.toggle('is-active',presenterOverviewOn);button.setAttribute('aria-pressed',String(presenterOverviewOn));}
+    if(presenterOverviewOn)buildPresenterOverview();else requestAnimationFrame(fitPresenterFrames);
+  }
+
+  function mountShell(){
+    if(document.getElementById('ppt-presenter'))return;
+    document.body.insertAdjacentHTML('beforeend',`<div id="ppt-presenter" data-layout="${layoutMode}" aria-label="演讲者视图">
+      <div class="ppt-presenter-top"><div><div class="ppt-presenter-brand">演讲者视图</div><div class="ppt-presenter-meta"><span id="ppt-plan"></span><span id="ppt-section" hidden></span></div></div><div class="ppt-presenter-meta"><span id="ppt-sync" class="ppt-sync" data-state="disconnected" title="表示观众页面的软件同步状态，不代表 HDMI 等物理线缆状态">观众屏 · 未连接</span><button id="ppt-preflight" class="ppt-ui-btn" type="button">检查</button><button id="ppt-settings" class="ppt-ui-btn" type="button">设置</button><button id="ppt-reopen" class="ppt-ui-btn" type="button">重新打开观众屏</button><button id="ppt-exit" class="ppt-ui-btn" type="button">退出</button></div></div>
+      <div class="ppt-presenter-main"><div class="ppt-preview-stack"><div class="ppt-stage-card"><div class="ppt-stage-label"><span>当前页</span><span class="ppt-annotation-tools"><button id="ppt-grid" class="ppt-ui-btn ppt-grid-btn" type="button" aria-pressed="false" title="宫格选页（Esc）"><span class="ppt-grid-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>宫格</button><button class="ppt-ui-btn" data-ppt-tool="laser" type="button" title="激光笔（L）">激光</button><button class="ppt-ui-btn" data-ppt-tool="circle" type="button" title="圈选（C）">圈选</button><button id="ppt-ink-clear" class="ppt-ui-btn ppt-clear-btn" type="button" title="清除标记（X）">清除</button></span><span id="ppt-current-label"></span></div><div class="ppt-frame-viewport"><iframe id="ppt-current-frame" class="ppt-frame" title="当前页预览"></iframe><canvas id="ppt-presenter-ink" class="ppt-annotation-layer" aria-label="演讲标注层"></canvas></div></div><div class="ppt-stage-card" id="ppt-next-card"><div class="ppt-stage-label"><span>下一页</span><span id="ppt-next-label"></span></div><div class="ppt-frame-viewport"><iframe id="ppt-next-frame" class="ppt-frame ppt-next-frame" title="下一页预览"></iframe></div></div><div id="ppt-presenter-overview" class="ppt-presenter-overview" hidden><div class="ppt-overview-head"><strong>选择页面</strong><button id="ppt-overview-close" class="ppt-ui-btn" type="button">返回预览</button></div><div id="ppt-presenter-overview-grid" class="ppt-overview-grid"></div></div></div>
+      <div class="ppt-notes-card"><div class="ppt-notes-head"><div class="ppt-notes-label">标题</div><div id="ppt-notes-title" class="ppt-notes-title"></div><div class="ppt-purpose-block"><div class="ppt-notes-label">本页目的</div><div id="ppt-notes-purpose" class="ppt-purpose-copy"></div></div><div class="ppt-notes-draft-head"><div><div class="ppt-notes-label">草稿（备注）</div><div id="ppt-note-meta" class="ppt-note-meta"></div></div><span class="ppt-notes-tools"><span id="ppt-saved" class="ppt-saved">已保存</span><button id="ppt-note-smaller" class="ppt-ui-btn" type="button" title="缩小备注字号">A−</button><button id="ppt-note-larger" class="ppt-ui-btn" type="button" title="放大备注字号">A+</button></span></div></div><textarea id="ppt-note-editor" class="ppt-note-editor" spellcheck="false" aria-label="本页演讲备注"></textarea></div></div>
+      <div class="ppt-presenter-bottom"><div class="ppt-time-dashboard"><div class="ppt-time-stat"><span class="ppt-time-label">已进行</span><strong id="ppt-clock" class="ppt-time-value">00:00</strong><span class="ppt-time-hint">总时长</span></div><div class="ppt-time-stat"><span class="ppt-time-label">本页</span><strong id="ppt-slide-clock" class="ppt-time-value">00:00</strong><span id="ppt-slide-plan" class="ppt-time-hint">计划 —</span></div><div id="ppt-slide-status-box" class="ppt-time-stat"><span id="ppt-slide-status-label" class="ppt-time-label">计划</span><strong id="ppt-slide-status" class="ppt-time-value">—</strong><span id="ppt-slide-status-hint" class="ppt-time-hint">未设置</span></div></div><div class="ppt-control-stack"><div class="ppt-controls"><button id="ppt-first" class="ppt-ui-btn" type="button">首页</button><button id="ppt-prev" class="ppt-ui-btn" type="button">上一页</button><button id="ppt-next" class="ppt-ui-btn" type="button">下一页</button><button id="ppt-last" class="ppt-ui-btn" type="button">尾页</button></div><div class="ppt-session-actions"><button id="ppt-timer-toggle" class="ppt-ui-btn" type="button">开始计时</button><button id="ppt-timer-reset" class="ppt-ui-btn" type="button">重置计时</button></div></div><div class="ppt-page-state"><strong id="ppt-page-count"></strong><span id="ppt-page-percent"></span></div></div>
+      <div id="ppt-dialog" class="ppt-dialog" hidden><div class="ppt-dialog-panel" role="dialog" aria-modal="true"><div class="ppt-dialog-head"><div id="ppt-dialog-title" class="ppt-dialog-title"></div><button id="ppt-dialog-close" class="ppt-ui-btn" type="button">关闭</button></div><div id="ppt-dialog-body" class="ppt-dialog-body"></div></div></div>
+    </div>`);
+    document.getElementById('ppt-reopen').onclick=reopenAudience;
+    document.getElementById('ppt-exit').onclick=exitPresenter;
+    document.getElementById('ppt-preflight').onclick=openPreflight;
+    document.getElementById('ppt-settings').onclick=openSettings;
+    document.getElementById('ppt-first').onclick=()=>go(0,{force:true});
+    document.getElementById('ppt-prev').onclick=()=>go(idx-1,{force:true});
+    document.getElementById('ppt-grid').onclick=()=>togglePresenterOverview();
+    document.getElementById('ppt-overview-close').onclick=()=>togglePresenterOverview(false);
+    document.getElementById('ppt-next').onclick=()=>go(idx+1,{force:true});
+    document.getElementById('ppt-last').onclick=()=>go(idx===total-1?0:total-1,{force:true});
+    document.getElementById('ppt-timer-toggle').onclick=toggleTimer;
+    document.getElementById('ppt-timer-reset').onclick=resetTimer;
+    document.getElementById('ppt-note-smaller').onclick=()=>setNoteSize(noteSize-1);
+    document.getElementById('ppt-note-larger').onclick=()=>setNoteSize(noteSize+1);
+    document.getElementById('ppt-note-editor').addEventListener('input',saveNote);
+    document.querySelectorAll('[data-ppt-tool]').forEach(button=>button.onclick=()=>setAnnotationTool(button.dataset.pptTool));
+    document.getElementById('ppt-ink-clear').onclick=()=>clearAnnotations(true);
+    const ink=document.getElementById('ppt-presenter-ink');
+    ink.addEventListener('pointerdown',onAnnotationPointerDown);ink.addEventListener('pointermove',onAnnotationPointerMove);ink.addEventListener('pointerup',onAnnotationPointerUp);ink.addEventListener('pointercancel',onAnnotationPointerUp);ink.addEventListener('pointerleave',onAnnotationPointerLeave);
+    document.getElementById('ppt-dialog-close').onclick=closeDialog;
+    document.getElementById('ppt-dialog').onclick=event=>{if(event.target.id==='ppt-dialog')closeDialog();};
+    if('ResizeObserver'in window){presenterFrameObserver=new ResizeObserver(()=>requestAnimationFrame(fitPresenterFrames));presenterFrameObserver.observe(document.querySelector('.ppt-preview-stack'));}
+    else addEventListener('resize',fitPresenterFrames);
+    setNoteSize(noteSize,false);applyLayout(layoutMode,false);requestAnimationFrame(fitPresenterFrames);
+  }
+  function updateShell(){
+    if(mode!=='presenter')return;mountShell();
+    const n=noteAt(idx),next=Math.min(idx+1,total-1),id=slideId(idx),editor=document.getElementById('ppt-note-editor');
+    const currentFrame=document.getElementById('ppt-current-frame'),nextFrame=document.getElementById('ppt-next-frame');
+    if(currentFrame.dataset.slide!==String(idx))updatePreviewFrame(currentFrame,idx);
+    if(nextFrame.dataset.slide!==String(next))updatePreviewFrame(nextFrame,next);
+    document.getElementById('ppt-next-card').classList.toggle('is-end',idx===total-1);
+    document.getElementById('ppt-current-label').textContent=`${idx+1} / ${total}`;
+    document.getElementById('ppt-next-label').textContent=idx===total-1?'已到尾页':`${next+1} / ${total}`;
+    document.getElementById('ppt-notes-title').textContent=n.title||`第 ${idx+1} 页`;
+    document.getElementById('ppt-notes-purpose').textContent=n.purpose||'—';
+    const target=plannedMsAt(idx);document.getElementById('ppt-note-meta').textContent=`建议 ${target?(target/60000).toFixed(1):'—'} 分钟 · ${id}`;
+    document.getElementById('ppt-page-count').textContent=`第 ${idx+1} / ${total} 页`;
+    document.getElementById('ppt-page-percent').textContent=`${Math.round(((idx+1)/total)*100)}%`;
+    document.getElementById('ppt-first').disabled=idx===0;document.getElementById('ppt-prev').disabled=idx===0;document.getElementById('ppt-next').disabled=idx===total-1;
+    document.getElementById('ppt-last').textContent=idx===total-1?'重新开始':'尾页';
+    if(renderedNoteId!==id){renderedNoteId=id;editor.value=loadNoteValue(id,idx,n);editor.scrollTop=0;document.getElementById('ppt-saved').textContent='已保存';}
+    if(presenterOverviewOn)buildPresenterOverview();requestAnimationFrame(fitPresenterFrames);renderTimer();updateSyncStatus();
+  }
+  function saveNote(){
+    const saved=document.getElementById('ppt-saved');saved.textContent='保存中…';saved.classList.remove('ppt-saved');clearTimeout(saveTimer);
+    saveTimer=setTimeout(()=>{localStorage.setItem(noteStorageKey(renderedNoteId),document.getElementById('ppt-note-editor').value);saved.textContent='已保存';saved.classList.add('ppt-saved');},300);
+  }
+  function setNoteSize(value,persist=true){noteSize=Math.max(14,Math.min(26,value));document.documentElement.style.setProperty('--ppt-note-size',`${noteSize}px`);if(persist)localStorage.setItem('wu-html-ppt-note-size',String(noteSize));}
+  function currentElapsed(){return elapsed+(timerRunning?Date.now()-timerStartedAt:0);}
+  function currentSlideElapsed(i=idx){return slideElapsed[i]+(timerRunning&&timedSlideIndex===i?Date.now()-slideTimerStartedAt:0);}
+  function commitRunningTime(now=Date.now()){
+    if(!timerRunning)return;elapsed+=now-timerStartedAt;slideElapsed[timedSlideIndex]+=now-slideTimerStartedAt;timerStartedAt=now;slideTimerStartedAt=now;
+  }
+  function rollSlideTimer(nextIndex){if(timerRunning)commitRunningTime();timedSlideIndex=nextIndex;slideTimerStartedAt=Date.now();}
+  function renderTimer(){
+    const totalUsed=currentElapsed(),pageUsed=currentSlideElapsed(),target=plannedMsAt(idx),clock=document.getElementById('ppt-clock');
+    if(clock)clock.textContent=durationText(totalUsed);
+    const slideClock=document.getElementById('ppt-slide-clock'),slidePlan=document.getElementById('ppt-slide-plan'),statusBox=document.getElementById('ppt-slide-status-box'),statusLabel=document.getElementById('ppt-slide-status-label'),statusValue=document.getElementById('ppt-slide-status'),statusHint=document.getElementById('ppt-slide-status-hint');
+    if(slideClock)slideClock.textContent=durationText(pageUsed);if(slidePlan)slidePlan.textContent=target?`计划 ${durationText(target)}`:'计划 —';
+    if(statusBox&&statusLabel&&statusValue&&statusHint){
+      const over=Boolean(target&&pageUsed>target),remaining=Boolean(target&&!over);statusBox.classList.toggle('is-over',over);statusBox.classList.toggle('is-remaining',remaining);
+      statusLabel.textContent=over?'超时':(remaining?'剩余':'计划');statusValue.textContent=target?durationText(Math.abs(target-pageUsed)):'—';statusHint.textContent=over?'已超出本页计划':(remaining?'距本页计划':'未设置');
+    }
+    const totalPlan=totalPlannedMs(),plan=document.getElementById('ppt-plan');
+    if(plan)plan.textContent=totalPlan?`计划 ${Number(totalPlan/60000).toFixed(1)} 分钟 · 预计 ${clockTime(Date.now()+Math.max(0,totalPlan-totalUsed))}`:'计划 —';
+    const section=sectionInfo(idx),sectionEl=document.getElementById('ppt-section');
+    if(sectionEl){sectionEl.hidden=!section;sectionEl.textContent=section?`${section.name} · ${section.position}/${section.count}${section.planned?` · 剩余 ${durationText(Math.max(0,section.planned-section.used))}`:''}`:'';}
+    const timerButton=document.getElementById('ppt-timer-toggle');if(timerButton)timerButton.textContent=timerRunning?'暂停':(totalUsed?'继续计时':'开始计时');
+  }
+  function toggleTimer(){const now=Date.now();if(timerRunning){commitRunningTime(now);timerRunning=false;}else{timerStartedAt=now;slideTimerStartedAt=now;timedSlideIndex=idx;timerRunning=true;}renderTimer();}
+  function resetTimer(){
+    elapsed=0;slideElapsed=Array(total).fill(0);timedSlideIndex=idx;
+    if(timerRunning){timerStartedAt=Date.now();slideTimerStartedAt=timerStartedAt;}else{timerStartedAt=0;slideTimerStartedAt=0;}
+    renderTimer();
+  }
+  function openDialog(title,html){
+    const dialog=document.getElementById('ppt-dialog');if(!dialog)return;
+    document.getElementById('ppt-dialog-title').textContent=title;document.getElementById('ppt-dialog-body').innerHTML=html;dialog.hidden=false;
+  }
+  function closeDialog(){const dialog=document.getElementById('ppt-dialog');if(dialog)dialog.hidden=true;}
+  function applyLayout(value,persist=true){
+    layoutMode=['balanced','slides','notes'].includes(value)?value:'balanced';
+    document.getElementById('ppt-presenter')?.setAttribute('data-layout',layoutMode);
+    if(persist)localStorage.setItem(storageKey('layout'),layoutMode);requestAnimationFrame(fitPresenterFrames);
+  }
+  function applyAudienceScreen(value){
+    const cover=document.getElementById('ppt-audience-cover');if(!cover)return;
+    cover.classList.remove('is-ended');cover.textContent='';
+    if(value==='black'||value==='white'){cover.style.display='block';cover.style.background=value;}else cover.style.display='none';
+  }
+  function showAudienceEnded(){
+    const cover=document.getElementById('ppt-audience-cover');if(cover){cover.style.display='';cover.style.background='';cover.textContent='演示已结束';cover.classList.add('is-ended');}
+    setTimeout(()=>{try{window.close();}catch(e){}},120);
+  }
+  function setScreenMode(value){
+    const next=['normal','black','white','frozen'].includes(value)?value:'normal',wasFrozen=audienceFrozen;
+    screenMode=next;audienceFrozen=next==='frozen';emit({type:'screen',mode:next});
+    if(wasFrozen&&!audienceFrozen)sendGoto(true);updateSyncStatus();
+  }
+  function openSettings(){
+    openDialog('演示设置',`<div class="ppt-settings-card"><h3>演讲者布局</h3><p class="ppt-settings-copy">根据屏幕宽度调整页面与备注的比例</p><div class="ppt-segmented"><button class="ppt-ui-btn" data-layout-choice="balanced" type="button">均衡</button><button class="ppt-ui-btn" data-layout-choice="slides" type="button">页面优先</button><button class="ppt-ui-btn" data-layout-choice="notes" type="button">备注优先</button></div></div><div class="ppt-settings-card"><h3>观众屏</h3><p class="ppt-settings-copy">临时遮挡或冻结观众屏</p><div class="ppt-segmented screen"><button class="ppt-ui-btn" data-screen-choice="normal" type="button">正常</button><button class="ppt-ui-btn" data-screen-choice="black" type="button">黑屏 B</button><button class="ppt-ui-btn" data-screen-choice="white" type="button">白屏 W</button><button class="ppt-ui-btn" data-screen-choice="frozen" type="button">冻结 F</button></div></div><div class="ppt-dialog-section"><button id="ppt-open-shortcuts" class="ppt-ui-btn" type="button">查看快捷键</button></div>`);
+    document.querySelectorAll('[data-layout-choice]').forEach(button=>{button.classList.toggle('ppt-primary',button.dataset.layoutChoice===layoutMode);button.onclick=()=>{applyLayout(button.dataset.layoutChoice);openSettings();};});
+    document.querySelectorAll('[data-screen-choice]').forEach(button=>{button.classList.toggle('ppt-primary',button.dataset.screenChoice===screenMode);button.onclick=()=>{setScreenMode(button.dataset.screenChoice);openSettings();};});
+    document.getElementById('ppt-open-shortcuts').onclick=openShortcuts;
+  }
+  function openShortcuts(){
+    const items=[['← / →','上一页 / 下一页'],['Home / End','首页 / 尾页'],['Esc','宫格选页；标注工具激活时先退出工具'],['L','激光笔'],['C','圈选'],['X','清除标记'],['B / W','观众屏黑屏 / 白屏'],['F','冻结 / 恢复观众屏'],['?','快捷键说明']];
+    openDialog('快捷键',`<div class="ppt-shortcuts">${items.map(([key,label])=>`<kbd>${key}</kbd><span>${label}</span>`).join('')}</div>`);
+  }
+  function preflightChecks(){
+    const images=[...document.images],videos=[...document.querySelectorAll('video')],frame=document.getElementById('ppt-current-frame'),rect=frame?.getBoundingClientRect();
+    return[
+      {label:'观众屏连接',ok:['synced','frozen'].includes(syncState()),detail:`当前状态：${document.getElementById('ppt-sync')?.textContent||'未连接'}`},
+      {label:'弹窗权限',ok:!popupBlocked,detail:popupBlocked?'浏览器阻止了观众窗口':'未检测到弹窗拦截'},
+      {label:'全屏状态',ok:Boolean(document.fullscreenElement),warn:true,detail:document.fullscreenElement?'已进入全屏':'尚未全屏，可在演讲前进入'},
+      {label:'字体加载',ok:!document.fonts||document.fonts.status==='loaded',detail:document.fonts?`状态：${document.fonts.status}`:'浏览器不提供字体状态'},
+      {label:'图片资源',ok:images.every(image=>image.complete&&image.naturalWidth>0),detail:`${images.filter(image=>image.complete&&image.naturalWidth>0).length} / ${images.length} 已加载`},
+      {label:'视频资源',ok:videos.every(video=>video.readyState>=2),detail:videos.length?`${videos.filter(video=>video.readyState>=2).length} / ${videos.length} 可播放`:'没有视频'},
+      {label:'当前页 16:9',ok:Boolean(rect&&Math.abs(rect.width/rect.height-16/9)<.003),detail:rect?`${Math.round(rect.width)} × ${Math.round(rect.height)}`:'尚未渲染'}
+    ];
+  }
+  function openPreflight(){
+    const checks=preflightChecks(),html=checks.map(item=>`<div class="ppt-dialog-row"><div class="ppt-check ${item.ok?'is-ok':(item.warn?'is-warn':'')}"><span class="ppt-check-dot"></span><span><strong>${item.label}</strong><br><span class="ppt-muted">${item.detail}</span></span></div><strong>${item.ok?'正常':(item.warn?'建议':'异常')}</strong></div>`).join('');
+    openDialog('演前检查',`<div class="ppt-dialog-section">${html}</div><div class="ppt-dialog-section"><button id="ppt-preflight-refresh" class="ppt-ui-btn" type="button">重新检查</button> <button id="ppt-enter-fullscreen" class="ppt-ui-btn" type="button">进入全屏</button></div><p class="ppt-muted">这里只能检查浏览器和观众页面的软件状态，不能确认 HDMI、转接器或投影仪线缆是否物理连接。</p>`);
+    document.getElementById('ppt-preflight-refresh').onclick=openPreflight;
+    document.getElementById('ppt-enter-fullscreen').onclick=async()=>{try{await document.documentElement.requestFullscreen();}catch(e){}openPreflight();};
+  }
+
+  function initTransport(){
+    if(transportReady)return;transportReady=true;
+    if('BroadcastChannel'in window){try{channel=new BroadcastChannel(channelName());channel.onmessage=e=>receive(e.data);}catch(e){}}
+    addEventListener('message',e=>receive(e.data));
+    addEventListener('storage',e=>{if(e.key===syncKey()&&e.newValue){try{receive(JSON.parse(e.newValue));}catch(err){}}});
+  }
+  function emit(payload,{persist=true}={}){
+    const message={__wuPptSync:1,session,role:mode,...payload,at:Date.now(),nonce:Math.random().toString(36).slice(2)};
+    try{channel?.postMessage(message);}catch(e){}
+    if(persist)try{localStorage.setItem(syncKey(),JSON.stringify(message));}catch(e){}
+    try{if(mode==='presenter'&&audienceWindow&&!audienceWindow.closed)audienceWindow.postMessage(message,'*');}catch(e){}
+    try{if(mode==='audience'&&window.opener&&!window.opener.closed)window.opener.postMessage(message,'*');}catch(e){}
+  }
+  function receive(message){
+    if(!message||message.__wuPptSync!==1||message.session!==session||message.role===mode)return;
+    if(message.nonce){if(seenNonceSet.has(message.nonce))return;seenNonceSet.add(message.nonce);seenNonces.push(message.nonce);if(seenNonces.length>256)seenNonceSet.delete(seenNonces.shift());}
+    if(mode==='presenter'){
+      if(message.type==='ready'){popupBlocked=false;sendGoto(true);}
+      if(message.type==='ack'){lastAckAt=Date.now();lastAckIndex=Number(message.index);lastAckSeq=Number(message.seq);updateSyncStatus();}
+      return;
+    }
+    if(mode!=='audience')return;
+    if(message.type==='bye'){showAudienceEnded();return;}
+    if(message.type==='screen'){applyAudienceScreen(message.mode);return;}
+    if(message.type==='laser'&&Number(message.index)===idx){audienceLaser=message.point||null;audienceLaserHideAt=Date.now()+650;renderInks();return;}
+    if(message.type==='circle'&&Number(message.index)===idx&&message.circle){audienceCircles.push(message.circle);renderInks();return;}
+    if(message.type==='clear'&&Number(message.index)===idx){audienceCircles=[];renderInks();return;}
+    if(message.type==='goto'||message.type==='ping'){
+      if(message.type==='goto'){audienceCircles=Array.isArray(message.circles)?message.circles:[];applyAudienceScreen(message.screenMode);go(Number(message.index),{force:true});}
+      emit({type:'ack',index:idx,seq:Number(message.seq)});
+    }
+  }
+  function receivePreview(message){
+    if(!message||message.__wuPptSync!==1||message.session!==session||message.role!=='presenter'||message.type!=='preview-goto')return;
+    go(Number(message.index),{force:true});
+  }
+  function sendGoto(force=false){
+    if(mode!=='presenter'||audienceFrozen)return;if(force||lastAckIndex!==idx)seq++;
+    emit({type:'goto',index:idx,seq,screenMode,circles});updateSyncStatus();
+  }
+  function syncState(){
+    if(popupBlocked)return'blocked';if(audienceWindow&&audienceWindow.closed)return'disconnected';if(audienceFrozen)return'frozen';
+    if(!lastAckAt)return audienceOpenedAt&&Date.now()-audienceOpenedAt<2600?'connecting':'disconnected';
+    if(Date.now()-lastAckAt>2600)return'disconnected';if(lastAckIndex!==idx||lastAckSeq<seq)return'unsynced';return'synced';
+  }
+  function updateSyncStatus(){
+    const el=document.getElementById('ppt-sync');if(!el)return;const state=syncState();
+    const labels={blocked:'弹窗被拦截',disconnected:'未连接',connecting:'连接中',unsynced:'未同步',frozen:'已冻结',synced:`已同步 · 第 ${idx+1} 页`};
+    el.dataset.state=state;el.textContent=`观众屏 · ${labels[state]}`;
+  }
+  function reopenAudience(){
+    initTransport();popupBlocked=false;audienceOpenedAt=Date.now();lastAckAt=0;lastAckIndex=-1;lastAckSeq=-1;
+    if(audienceFrozen){audienceFrozen=false;screenMode='normal';}
+    audienceWindow=window.open(frameUrl('audience',idx),`wu-html-ppt-audience-${session}`,'popup=yes,width=1440,height=900');
+    if(!audienceWindow)popupBlocked=true;updateSyncStatus();
+  }
+  function enterPresenter(openAudience=true){
+    if(mode==='presenter')return;
+    if(editor.changeNumber!==editor.savedChange){
+      if(!editor.isActive)editor.toggle();
+      editor.report('观众屏会读取已保存的文件。请先按 Ctrl+S 保存，或打开另存的副本再演讲。');
+      return;
+    }
+    if(overviewOn)toggleOverview();lowPowerBeforePresenter=window.__lowPowerMode;mode='presenter';initTransport();mountShell();
+    document.body.classList.remove('ppt-audience','ppt-preview');document.body.classList.add('ppt-presenter');document.title=`演讲者视图 · ${originalTitle}`;
+    window.__setLowPowerMode?.(true,{persist:false});updateShell();if(openAudience)reopenAudience();
+  }
+  function exitPresenter(){
+    if(timerRunning){commitRunningTime();timerRunning=false;}togglePresenterOverview(false);emit({type:'bye'});audienceWindow=null;audienceOpenedAt=0;lastAckAt=0;lastAckIndex=-1;lastAckSeq=-1;mode='deck';document.body.classList.remove('ppt-presenter');document.title=originalTitle;window.__setLowPowerMode?.(lowPowerBeforePresenter,{persist:false});
+  }
+  function initAudience(){
+    mode='audience';document.body.classList.add('ppt-audience');document.title=`观众屏 · ${originalTitle}`;
+    document.body.insertAdjacentHTML('beforeend','<canvas id="ppt-audience-ink" aria-hidden="true"></canvas><div id="ppt-audience-cover" aria-hidden="true"></div>');
+    const resize=()=>{sizeInk(document.getElementById('ppt-audience-ink'),innerWidth,innerHeight);renderInks();};addEventListener('resize',resize);resize();
+    initTransport();emit({type:'ready',index:idx});
+  }
+  function initPreview(){mode='preview';document.body.classList.add('ppt-preview');window.__setLowPowerMode?.(true,{persist:false});addEventListener('message',e=>{if(e.source===parent)receivePreview(e.data);});}
+  function onSlideChange(nextIndex){
+    if(mode!=='presenter')return;rollSlideTimer(nextIndex);circles=[];draftCircle=null;laserPoint=null;annotationPointerDown=false;updateShell();sendGoto();
+  }
+  function handleKey(e){
+    const editable=e.target?.matches?.('input,textarea,select,[contenteditable="true"]');
+    if(editable){if(e.key==='Escape')e.target.blur();return true;}
+    if(mode==='audience'||mode==='preview'){e.preventDefault();return true;}
+    if(mode==='deck'&&e.key?.toLowerCase()==='p'&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();enterPresenter(true);return true;}
+    if(mode!=='presenter')return false;
+    const key=e.key?.toLowerCase();
+    const dialog=document.getElementById('ppt-dialog');
+    if(!dialog?.hidden){if(e.key==='Escape'){e.preventDefault();closeDialog();}return true;}
+    if(e.key==='?'||key==='/'){e.preventDefault();openShortcuts();return true;}
+    if(e.key==='Escape'){e.preventDefault();if(annotationTool!=='none')setAnnotationTool('none');else togglePresenterOverview();return true;}
+    if(presenterOverviewOn)return true;
+    if(key==='l'){e.preventDefault();setAnnotationTool('laser');return true;}
+    if(key==='c'){e.preventDefault();setAnnotationTool('circle');return true;}
+    if(key==='x'){e.preventDefault();clearAnnotations(true);return true;}
+    if(key==='b'){e.preventDefault();setScreenMode(screenMode==='black'?'normal':'black');return true;}
+    if(key==='w'){e.preventDefault();setScreenMode(screenMode==='white'?'normal':'white');return true;}
+    if(key==='f'){e.preventDefault();setScreenMode(audienceFrozen?'normal':'frozen');return true;}
+    if(['ArrowRight','PageDown',' ','ArrowDown'].includes(e.key)){e.preventDefault();go(idx+1,{force:true});return true;}
+    if(['ArrowLeft','PageUp','ArrowUp'].includes(e.key)){e.preventDefault();go(idx-1,{force:true});return true;}
+    if(e.key==='Home'){e.preventDefault();go(0,{force:true});return true;}
+    if(e.key==='End'){e.preventDefault();go(total-1,{force:true});return true;}
+    return false;
+  }
+  function initMode(){
+    document.getElementById('ppt-low-power-btn')?.addEventListener('click',()=>window.__setLowPowerMode(!window.__lowPowerMode));
+    document.getElementById('ppt-overview-btn')?.addEventListener('click',toggleOverview);
+    document.getElementById('ppt-presenter-btn')?.addEventListener('click',()=>enterPresenter(true));
+    if(requestedMode==='audience')initAudience();else if(requestedMode==='preview')initPreview();else if(requestedMode==='presenter')enterPresenter(false);
+  }
+  setInterval(()=>{
+    renderTimer();renderInks();
+    if(mode==='presenter'&&Date.now()-lastPingAt>900){lastPingAt=Date.now();if(audienceWindow?.closed)updateSyncStatus();emit({type:'ping',index:idx,seq});updateSyncStatus();}
+  },250);
+  return{initMode,onSlideChange,handleKey,slideLabel,enterPresenter,reopenAudience,toggleOverview:togglePresenterOverview,debugState:()=>({mode,idx,session,syncState:syncState(),timerRunning,presenterOverviewOn,screenMode,annotationTool,circles:[...circles],audienceCircles:[...audienceCircles],layoutMode})};
+})();
+
+window.__pptPresenter?.initMode();
+window.__pptPresenter?.onSlideChange(idx);   // 让演讲者视图与初始页对齐
+</script>
+</body>
+</html>
