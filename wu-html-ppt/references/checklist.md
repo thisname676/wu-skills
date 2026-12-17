@@ -86,7 +86,7 @@ node <SKILL_ROOT>/scripts/validate-deck.mjs path/to/index.html
 **做法**：
 
 - 生成后运行 `node <SKILL_ROOT>/scripts/validate-deck.mjs path/to/index.html --measure`
-- 环境里能解析到 Playwright 时，校验器会额外执行真实渲染测量（1920×1080，**测量前自动开低功耗**，不受入场动效干扰）：
+- 指定 `--measure` 后必须完成渲染测量。若显示“渲染未执行”或“渲染未完成”，请排查 Playwright 和浏览器环境后重试。测量项目如下（1920×1080，**测量前自动开低功耗**，不受入场动效干扰）：
   - **裁切检测**：量出每个元素超出画布多少 px，并指出问题元素和文字
   - **容器内裁切**：`.body` / `.card` 都是 `overflow:hidden`，量 `scrollHeight - clientHeight`，内容被切掉会直接报 error
   - **裸露画布占比**：量出直接看到页面背景的面积比例，这是「大量留白」的直接度量（阈值 32%）

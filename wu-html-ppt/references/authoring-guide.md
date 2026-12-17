@@ -156,7 +156,7 @@ node <SKILL_ROOT>/scripts/validate-deck.mjs ./my-talk/index.html --measure --sho
 node <SKILL_ROOT>/scripts/validate-deck.mjs ./my-talk/index.html --measure --theme swiss
 ```
 
-静态校验永远要跑；`--measure` 缺 playwright 时会自动跳过并提示。
+不加 `--measure` 只做静态检查。指定 `--measure` 后，如果 Playwright 无法加载或浏览器启动失败，脚本会报告“渲染未执行”并返回退出码 1。修复环境后需重新测量。
 渲染测量前会自动开低功耗模式，跳过入场动效，采样的是最终版式。
 有 error 必须修完再交付，warning 逐条判断。
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- wu-html-ppt, AGPL-3.0. Presenter view adapted from op7418/guizang-ppt-skill. Modified for wu-html-ppt, 2026-12-12. See LICENSE and THIRD_PARTY_NOTICES.md in the source distribution. -->
+<!-- wu-html-ppt, AGPL-3.0. Presenter view adapted from op7418/guizang-ppt-skill. Modified for wu-html-ppt, 2026-12-17. See LICENSE and THIRD_PARTY_NOTICES.md in the source distribution. -->
 <html lang="zh-CN" data-theme="zju">
 <head>
 <meta charset="UTF-8">
@@ -1222,6 +1222,7 @@ window.__pptPresenter=(()=>{
   const storageKey=name=>`wu-html-ppt-${name}:${location.pathname}`;
   let mode='deck',session=query.get('session')||Math.random().toString(36).slice(2),audienceWindow=null;
   let channel=null,transportReady=false,popupBlocked=false,audienceOpenedAt=0,lastAckAt=0,lastAckIndex=-1,lastAckSeq=-1,seq=0,lastPingAt=0;
+  const pendingNotes=new Map();
   let renderedNoteId='',saveTimer=0,noteSize=Number(localStorage.getItem('wu-html-ppt-note-size')||17),presenterFrameObserver=null;
   let elapsed=0,timerRunning=false,timerStartedAt=0,timedSlideIndex=idx,slideTimerStartedAt=0,slideElapsed=Array(total).fill(0);
   let presenterOverviewOn=false,lowPowerBeforePresenter=window.__lowPowerMode;
@@ -1416,6 +1417,8 @@ window.__pptPresenter=(()=>{
     document.getElementById('ppt-note-smaller').onclick=()=>setNoteSize(noteSize-1);
     document.getElementById('ppt-note-larger').onclick=()=>setNoteSize(noteSize+1);
     document.getElementById('ppt-note-editor').addEventListener('input',saveNote);
+    window.addEventListener('pagehide',flushNotes);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)flushNotes();});
     document.querySelectorAll('[data-ppt-tool]').forEach(button=>button.onclick=()=>setAnnotationTool(button.dataset.pptTool));
     document.getElementById('ppt-ink-clear').onclick=()=>clearAnnotations(true);
     const ink=document.getElementById('ppt-presenter-ink');
@@ -1442,12 +1445,38 @@ window.__pptPresenter=(()=>{
     document.getElementById('ppt-page-percent').textContent=`${Math.round(((idx+1)/total)*100)}%`;
     document.getElementById('ppt-first').disabled=idx===0;document.getElementById('ppt-prev').disabled=idx===0;document.getElementById('ppt-next').disabled=idx===total-1;
     document.getElementById('ppt-last').textContent=idx===total-1?'重新开始':'尾页';
-    if(renderedNoteId!==id){renderedNoteId=id;editor.value=loadNoteValue(id,idx,n);editor.scrollTop=0;document.getElementById('ppt-saved').textContent='已保存';}
+    if(renderedNoteId!==id){
+      flushNotes();
+      renderedNoteId=id;
+      editor.value=pendingNotes.get(id)??loadNoteValue(id,idx,n);
+      editor.scrollTop=0;
+      showNoteStatus();
+    }
     if(presenterOverviewOn)buildPresenterOverview();requestAnimationFrame(fitPresenterFrames);renderTimer();updateSyncStatus();
   }
-  function saveNote(){
-    const saved=document.getElementById('ppt-saved');saved.textContent='保存中…';saved.classList.remove('ppt-saved');clearTimeout(saveTimer);
-    saveTimer=setTimeout(()=>{localStorage.setItem(noteStorageKey(renderedNoteId),document.getElementById('ppt-note-editor').value);saved.textContent='已保存';saved.classList.add('ppt-saved');},300);
+  function showNoteStatus(saving=false){
+    const saved=document.getElementById('ppt-saved');
+    saved.textContent=saving?'保存中…':pendingNotes.size?'有讲稿未保存，请检查浏览器存储':'已保存';
+    saved.classList.toggle('ppt-saved',!saving&&!pendingNotes.size);
+  }
+  function flushNotes(){
+    clearTimeout(saveTimer);
+    if(!pendingNotes.size)return;
+    for(const [id,text] of pendingNotes){
+      try{
+        localStorage.setItem(noteStorageKey(id),text);
+        pendingNotes.delete(id);
+      }catch{
+        // 暂存未写入的草稿，切回此页时仍可编辑，下次保存时重试。
+      }
+    }
+    showNoteStatus();
+  }
+  function saveNote(event){
+    pendingNotes.set(renderedNoteId,event.currentTarget.value);
+    showNoteStatus(true);
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(flushNotes,300);
   }
   function setNoteSize(value,persist=true){noteSize=Math.max(14,Math.min(26,value));document.documentElement.style.setProperty('--ppt-note-size',`${noteSize}px`);if(persist)localStorage.setItem('wu-html-ppt-note-size',String(noteSize));}
   function currentElapsed(){return elapsed+(timerRunning?Date.now()-timerStartedAt:0);}
@@ -1598,6 +1627,7 @@ window.__pptPresenter=(()=>{
     window.__setLowPowerMode?.(true,{persist:false});updateShell();if(openAudience)reopenAudience();
   }
   function exitPresenter(){
+    flushNotes();
     if(timerRunning){commitRunningTime();timerRunning=false;}togglePresenterOverview(false);emit({type:'bye'});audienceWindow=null;audienceOpenedAt=0;lastAckAt=0;lastAckIndex=-1;lastAckSeq=-1;mode='deck';document.body.classList.remove('ppt-presenter');document.title=originalTitle;window.__setLowPowerMode?.(lowPowerBeforePresenter,{persist:false});
   }
   function initAudience(){

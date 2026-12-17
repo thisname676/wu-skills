@@ -5,13 +5,13 @@
  *   node scripts/validate-deck.mjs <deck.html> [选项]
  *
  * 选项：
- *   --measure            渲染测量（需 playwright；缺失时自动跳过并提示）
+ *   --measure            渲染测量（需要 Playwright 和浏览器，无法执行时退出码为 1）
  *   --shots <dir>        配合 --measure，逐页截图到该目录
  *   --theme <name>       配合 --measure，强制用指定主题渲染（zju | swiss | seminar | paper | whiteprint）
  *   --strict             把 warning 也当作失败
  *   --quiet              只输出结论
  *
- * 退出码：0 通过 / 1 有 error / 2 参数错误
+ * 退出码：0 通过 / 1 校验失败或请求的渲染未完成 / 2 参数错误
  */
 import { readFileSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -440,10 +440,11 @@ const MEASURE_JS = `() => {
   };
 }`;
 
+let renderStarted = false;
 async function measure() {
   const pw = await loadPlaywright();
   if (!pw) {
-    warn('--measure 已请求，但未找到 playwright（npm i -D playwright），已跳过渲染测量');
+    err('--measure 无法加载 Playwright，请安装依赖（npm i -D playwright）');
     return;
   }
   const { chromium } = pw;
@@ -456,10 +457,19 @@ async function measure() {
     try {
       browser = await chromium.launch({ ...launchOpts, executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe' });
     } catch (e) {
-      warn(`渲染测量启动浏览器失败：${e.message}`);
+      err(`渲染测量启动浏览器失败，请安装 Chromium 或配置 WU_PPT_EDGE：${e.message}`);
       return;
     }
   }
+  renderStarted = true;
+  try {
+    return await measurePages(browser);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function measurePages(browser) {
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   const page = await ctx.newPage();
   const consoleErrors = [];
@@ -478,8 +488,12 @@ async function measure() {
   if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
   const total = await page.evaluate('typeof total === "number" ? total : 0');
-  if (!total) { err('渲染时 total 为 0，页面未正确初始化'); await browser.close(); return; }
+  if (!total) { err('渲染时 total 为 0，页面未正确初始化'); return; }
 
+  if (total !== slides.length) {
+    err(`渲染页数与静态页数不一致：${total} / ${slides.length}`);
+    return;
+  }
   const rows = [];
   for (let i = 0; i < total; i++) {
     await page.evaluate((n) => go(n, { force: true }), i);
@@ -503,12 +517,10 @@ async function measure() {
   const afterLeft = await page.evaluate('idx');
   if (afterRight !== 1 || afterLeft !== 0) err(`键盘翻页冒烟失败：→ 后 idx=${afterRight}（期望 1），← 后 idx=${afterLeft}（期望 0）`);
 
-  await browser.close();
-
-  console.log('\n渲染测量（1920×1080）');
-  console.log('  页  layout             裸露画布  行墨迹  列墨迹  纵向空白  横向空白  裁切');
+  log('\n渲染测量（1920×1080）');
+  log('  页  layout             裸露画布  行墨迹  列墨迹  纵向空白  横向空白  裁切');
   rows.forEach((r) => {
-    console.log(
+    log(
       `  ${String(r.no).padStart(2)}  ${(r.layout || '-').padEnd(18)} ` +
       `${(r.bareRatio * 100).toFixed(0).padStart(6)}%  ${(r.inkRowRatio * 100).toFixed(0).padStart(5)}%  ` +
       `${(r.inkColRatio * 100).toFixed(0).padStart(5)}%  ${String(r.vGap).padStart(7)}px  ` +
@@ -570,11 +582,27 @@ async function measure() {
   }
   const clippedPages = rows.filter((r) => r.clippedCount).length;
   notes.push(`渲染测量：${rows.length} 页，${clippedPages} 页有裁切`);
+  return rows.length === total;
 }
 
 /* ---------------- 输出 ---------------- */
 (async () => {
-  if (MEASURE) await measure();
+  const failedSince = (e, w) => errors.length > e || (STRICT && warnings.length > w);
+  const staticFailed = failedSince(0, 0);
+  let renderStatus = '未请求渲染';
+  let renderPassed = false;
+  if (MEASURE) {
+    const e = errors.length, w = warnings.length;
+    let complete = false;
+    try {
+      complete = await measure();
+    } catch (error) {
+      err(`渲染测量异常：${error.message}`);
+    }
+    renderPassed = complete && !failedSince(e, w);
+    renderStatus = !renderStarted ? '渲染未执行' : !complete ? '渲染未完成' :
+      renderPassed ? '渲染检查通过' : '渲染检查未通过';
+  }
 
   log(`\n文件：${path.resolve(file)}`);
   log(`主题：${theme ?? '(缺失)'}　页数：${slides.length}`);
@@ -589,9 +617,9 @@ async function measure() {
     errors.forEach((e, i) => console.log(`  ${i + 1}. ${e}`));
   }
 
-  const failed = errors.length > 0 || (STRICT && warnings.length > 0);
+  const failed = staticFailed || (MEASURE && !renderPassed);
   console.log(
-    `\n${failed ? '✗ 未通过' : '✓ 通过'}：${slides.length} 页，` +
+    `\n${failed ? '✗ 未通过' : '✓ 通过'}：静态检查${staticFailed ? '未通过' : '通过'}，${renderStatus}，${slides.length} 页，` +
     `${errors.length} 错误，${warnings.length} 警告`
   );
   process.exit(failed ? 1 : 0);
