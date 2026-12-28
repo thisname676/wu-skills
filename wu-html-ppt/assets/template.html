@@ -559,7 +559,13 @@ body.ui-active #ppt-presenter-btn{opacity:1;pointer-events:auto}
 .edit-toggle.show,.edit-toggle.active{opacity:1;pointer-events:auto}
 .edit-toggle.active{background:var(--accent);color:var(--accent-ink)}
 .edit-file-tools,.edit-file-status{position:fixed;left:70px;top:16px;z-index:960;font:15px var(--font-sans)}
-.edit-file-tools{display:none;gap:6px}
+.edit-file-tools{display:none;gap:6px;flex-wrap:wrap;align-items:center;max-width:calc(100vw - 86px)}
+.edit-file-tools fieldset{display:flex;align-items:center;flex-wrap:wrap;gap:3px;min-width:0;margin:0;padding:3px;
+  background:var(--slide-bg);color:var(--text-1);border:1px solid var(--border-strong);border-radius:8px}
+.edit-file-tools output{min-width:4em;text-align:center;font-variant-numeric:tabular-nums}
+.edit-file-tools button:disabled{opacity:.55;cursor:default}
+body.editing .edit-file-tools{top:auto;bottom:12px}
+body.editing .edit-file-tools.dock-top{top:12px;bottom:auto}
 body.editing .edit-file-tools{display:flex}
 .edit-file-tools button,.edit-file-status{padding:8px 11px;background:var(--slide-bg);color:var(--text-1);
   border:1px solid var(--border-strong);border-radius:6px}
@@ -568,9 +574,10 @@ body.editing .edit-file-tools{display:flex}
 .edit-file-tools select{font:inherit;color:var(--text-1);background:var(--surface);border:1px solid var(--border-strong)}
 #editDirty{align-self:center;color:#983418;background:#fff5eb;padding:7px 9px}
 .edit-file-tools button{cursor:pointer}
-.edit-file-tools button:hover{background:var(--accent);color:var(--accent-ink)}
+.edit-file-tools button:enabled:hover{background:var(--accent);color:var(--accent-ink)}
 .edit-file-status:empty{display:none}
-body.editing .edit-file-status{top:59px}
+body.editing .edit-file-status{top:12px;pointer-events:none}
+body.editing .dock-top + .edit-file-status{top:auto;bottom:12px}
 body.ppt-preview .edit-file-tools,body.ppt-audience .edit-file-tools,body.ppt-presenter .edit-file-tools,
 body.ppt-preview .edit-file-status,body.ppt-audience .edit-file-status,body.ppt-presenter .edit-file-status{display:none}
 
@@ -761,6 +768,16 @@ body.ppt-presenter #overview{display:none !important}
 <div class="edit-hotzone" id="editHotzone"></div>
 <button class="edit-toggle" id="editToggle" title="编辑模式（E）">✏️</button>
 <div class="edit-file-tools" aria-label="文稿文件">
+  <fieldset id="editTextTools" aria-label="当前文本块" disabled>
+    <button type="button" data-format="smaller" aria-label="减小字号">字−</button>
+    <output aria-live="polite">点选文字</output>
+    <button type="button" data-format="larger" aria-label="增大字号">字＋</button>
+    <button type="button" data-format="left">左对齐</button>
+    <button type="button" data-format="center">居中</button>
+    <button type="button" data-format="right">右对齐</button>
+    <button type="button" data-format="break">插入换行</button>
+    <button type="button" data-format="wrap" title="清除本段手动换行，按可用宽度折行">自动换行</button>
+  </fieldset>
   <button id="editLinkFile" type="button">关联原文件</button>
   <button id="editSaveFile" type="button">保存</button>
   <button id="editSaveCopy" type="button">另存为</button>
@@ -837,6 +854,7 @@ function go(n, opts){
   try { localStorage.setItem('wu-html-ppt-page', String(idx)); } catch (e) {}
   window.__pptPresenter?.onSlideChange(idx);
   if (overviewOn) renderOverview();
+  selectTextField(null);
   refreshPanelEditor();
 }
 const next = () => go(idx + 1);
@@ -887,7 +905,8 @@ try { if (localStorage.getItem('wu-html-ppt-lowpower') === '1') window.__setLowP
 /* ---------- 键盘 ---------- */
 document.addEventListener('keydown', (e) => {
   if (window.__pptPresenter?.handleKey(e)) return;          // 演讲者视图优先接管
-  if (e.target?.matches?.('input,textarea,select,[contenteditable="true"]')) return;
+  if (e.target?.isContentEditable || e.target?.matches?.('input,textarea,select')) return;
+  if (e.key === ' ' && e.target?.matches?.('.edit-file-tools button')) return;
   const key = e.key?.toLowerCase();
   if (e.key === 'Escape') { e.preventDefault(); toggleOverview(); return; }
   if (key === 'b' && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -1014,6 +1033,7 @@ const editor = {
   },
   toggle(){
     this.isActive = !this.isActive;
+    selectTextField(null);
     document.body.classList.toggle('editing', this.isActive);
     document.getElementById('editToggle')?.classList.toggle('active', this.isActive);
     for (const field of editFields) {
@@ -1063,6 +1083,9 @@ const editor = {
       normalizeEditParagraphs(field);
       const target = targetFields[index];
       target.innerHTML = field.innerHTML;
+      for (const prop of ['fontSize', 'textAlign', 'whiteSpace', 'textWrap', 'justifyContent']) {
+        if (field.style[prop] !== target.style[prop]) target.style[prop] = field.style[prop];
+      }
       target.removeAttribute('contenteditable');
     }
     for (const [index, slide] of targetStage.querySelectorAll('.slide').entries()) {
@@ -1127,6 +1150,9 @@ const editor = {
     root.querySelector('#editFileStatus').textContent = '';
     root.querySelector('#overview-grid').replaceChildren();
     root.querySelector('#editDirty').hidden = true;
+    root.querySelector('.edit-file-tools').classList.remove('dock-top');
+    root.querySelector('#editTextTools').disabled = true;
+    root.querySelector('#editTextTools output').textContent = '点选文字';
     const output = this.editedHtml(root);
     const blob = new Blob([output], { type: 'text/html' });
     const a = document.createElement('a');
@@ -1171,11 +1197,94 @@ window.addEventListener('beforeunload', event => {
 document.addEventListener('beforeinput', (e) => {
   if (e.inputType !== 'insertParagraph' || e.isComposing || !e.cancelable) return;
   const field = e.target;
-  if (!field.matches('[contenteditable="true"]') || !field.matches(INLINE_EDIT_FIELD)) return;
+  if (!editor.isActive || !editFields.includes(field)) return;
 
   // Insert a soft break while keeping native undo. Save normalizes unsupported editors.
   if (document.execCommand('insertLineBreak')) e.preventDefault();
 });
+const textTools = document.getElementById('editTextTools');
+const editBar = textTools.closest('.edit-file-tools');
+let textField = null;
+let textRange = null;
+
+function selectTextField(field){
+  textField = field;
+  textRange = null;
+  textTools.disabled = !field;
+  textTools.querySelector('output').textContent = field ? getComputedStyle(field).fontSize : '点选文字';
+  editBar.classList.toggle('dock-top', !!field && field.getBoundingClientRect().bottom > innerHeight - editBar.offsetHeight - 20);
+}
+
+stage.addEventListener('focusin', event => {
+  if (editor.isActive && editFields.includes(event.target)) selectTextField(event.target);
+});
+stage.addEventListener('focusout', event => {
+  if (event.target !== textField) return;
+  const selection = getSelection();
+  if (selection.rangeCount && textField.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+    textRange = selection.getRangeAt(0).cloneRange();
+  }
+});
+
+// Keep the native caret on mouse clicks. Keyboard users can Tab to the toolbar.
+textTools.addEventListener('mousedown', event => event.preventDefault());
+
+function restoreWrapping(field){
+  // Keep emphasis, links and the required .keybar > .kb wrapper intact.
+  const protectedText = '[data-no-edit], [contenteditable="false"]';
+  for (const br of field.querySelectorAll('br')) {
+    if (br.closest(protectedText)) continue;
+    const before = br.previousSibling?.textContent || '';
+    const after = br.nextSibling?.textContent || '';
+    br.replaceWith(/[a-z0-9]$/i.test(before) && /^[a-z0-9]/i.test(after) ? ' ' : '');
+  }
+  for (const block of field.querySelectorAll('div,p')) {
+    // Only flatten plain wrappers created by the browser on Enter/paste.
+    if (!block.attributes.length && !block.closest(protectedText)) block.replaceWith(...block.childNodes);
+  }
+  const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node.parentElement.closest(protectedText) || !node.data.includes('\n')) continue;
+    node.data = node.data.replace(/([a-z0-9])\r?\n(?=[a-z0-9])/gi, '$1 ').replace(/[\r\n]+/g, '');
+  }
+  field.style.whiteSpace = 'normal';
+  field.style.textWrap = 'wrap';
+}
+
+textTools.addEventListener('click', event => {
+  const action = event.target.dataset.format;
+  const field = textField;
+  if (!action || !editor.isActive || !field || !slides[idx].contains(field)) return;
+  const range = textRange;
+  field.focus({ preventScroll: true });
+  if (range && field.contains(range.commonAncestorContainer)) {
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+  if (action === 'break') {
+    const selection = getSelection();
+    if (selection.rangeCount && field.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+      document.execCommand('insertLineBreak');
+    }
+    return; // the native input event marks the edit
+  }
+  if (action === 'larger' || action === 'smaller') {
+    const size = parseFloat(getComputedStyle(field).fontSize);
+    field.style.fontSize = Math.max(1, size + (action === 'larger' ? 1 : -1)) + 'px';
+    textTools.querySelector('output').textContent = field.style.fontSize;
+  } else if (action === 'wrap') {
+    restoreWrapping(field);
+  } else {
+    field.style.textAlign = action;
+    if (field.matches('.seq')) {
+      field.style.justifyContent = { left: 'flex-start', center: 'center', right: 'flex-end' }[action];
+    }
+  }
+  editor.markChanged();
+});
+
 const hotzone = document.getElementById('editHotzone');
 const editToggle = document.getElementById('editToggle');
 let hideTO = null;
