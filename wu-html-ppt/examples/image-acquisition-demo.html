@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- wu-html-ppt, AGPL-3.0. Presenter view adapted from op7418/guizang-ppt-skill. Modified for wu-html-ppt, 2026-12-17. See LICENSE and THIRD_PARTY_NOTICES.md in the source distribution. -->
+<!-- wu-html-ppt, AGPL-3.0. Presenter view adapted from op7418/guizang-ppt-skill. Modified for wu-html-ppt, 2026-12-29. See LICENSE and THIRD_PARTY_NOTICES.md in the source distribution. -->
 <html lang="zh-CN" data-theme="seminar">
 <head>
 <meta charset="UTF-8">
@@ -307,7 +307,7 @@ html[data-theme="whiteprint"]{
 html[data-theme="swiss"] .title-icon{width:14px;height:58px}
 html[data-theme="swiss"] .title-icon span{width:14px;height:58px;transform:none}
 html[data-theme="swiss"] .title-icon .p2{display:none}
-.title-h2{margin:0;font-size:var(--title-size);line-height:1.1;white-space:nowrap;
+.title-h2{flex-grow:1;margin:0;font-size:var(--title-size);line-height:1.1;white-space:nowrap;
   color:var(--accent);font-weight:var(--title-weight);letter-spacing:.01em}
 .title-h2 .sub{color:var(--accent-2)}
 .title-rule{height:3px;background:var(--accent);opacity:.85;width:100%;margin:16px 0 0;position:relative;z-index:1}
@@ -599,26 +599,32 @@ body.ui-active #ppt-presenter-btn{opacity:1;pointer-events:auto}
   opacity:0;pointer-events:none;transition:opacity .2s ease}
 .edit-toggle.show,.edit-toggle.active{opacity:1;pointer-events:auto}
 .edit-toggle.active{background:var(--accent);color:var(--accent-ink)}
-.edit-file-tools,.edit-file-status{position:fixed;left:70px;top:16px;z-index:960;font:15px var(--font-sans)}
-.edit-file-tools{display:none;gap:6px;flex-wrap:wrap;align-items:center;max-width:calc(100vw - 86px)}
-.edit-file-tools fieldset{display:flex;align-items:center;flex-wrap:wrap;gap:3px;min-width:0;margin:0;padding:3px;
-  background:var(--slide-bg);color:var(--text-1);border:1px solid var(--border-strong);border-radius:8px}
-.edit-file-tools output{min-width:4em;text-align:center;font-variant-numeric:tabular-nums}
-.edit-file-tools button:disabled{opacity:.55;cursor:default}
-body.editing .edit-file-tools{top:auto;bottom:12px}
-body.editing .edit-file-tools.dock-top{top:12px;bottom:auto}
+.edit-file-tools,.edit-file-status{position:fixed;left:8px;z-index:960;font:12px/1.35 var(--font-sans);
+  color:var(--text-1);background:var(--slide-bg);border:1px solid var(--border-strong);
+  border-radius:7px;box-shadow:0 2px 10px #0002}
+.edit-file-tools{display:none;bottom:7px;align-items:center;gap:4px;max-width:calc(100vw - 86px);padding:3px}
 body.editing .edit-file-tools{display:flex}
-.edit-file-tools button,.edit-file-status{padding:8px 11px;background:var(--slide-bg);color:var(--text-1);
-  border:1px solid var(--border-strong);border-radius:6px}
-.edit-file-tools label{display:flex;align-items:center;gap:4px;padding:5px 8px;background:var(--slide-bg);color:var(--text-1)}
-.edit-file-tools label[hidden],.edit-file-tools span[hidden]{display:none}
-.edit-file-tools select{font:inherit;color:var(--text-1);background:var(--surface);border:1px solid var(--border-strong)}
-#editDirty{align-self:center;color:#983418;background:#fff5eb;padding:7px 9px}
-.edit-file-tools button{cursor:pointer}
+body.editing .deck-hint,body.editing .edit-hotzone,body.editing #ppt-presenter-btn{display:none}
+body.editing .nav-fb{right:8px;bottom:10px;gap:4px}
+body.editing .nav-fb button{width:27px;height:27px;font-size:12px}
+body.editing .edit-toggle{left:6px;top:6px;width:28px;height:28px;font-size:13px}
+#editCommands,.edit-file-tools fieldset,.edit-file-tools label{display:flex;align-items:center;
+  gap:3px;min-width:0;margin:0;padding:0;border:0}
+#editCommands,.edit-file-tools fieldset{flex-wrap:wrap}
+#editCommands{max-height:38vh;overflow:auto}
+.edit-file-tools fieldset{padding-right:4px;border-right:1px solid var(--border-strong)}
+.edit-file-tools output{min-width:4em;text-align:center;font-variant-numeric:tabular-nums}
+.edit-file-tools button,.edit-file-tools select{flex:none;min-height:24px;padding:3px 6px;
+  font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:4px;cursor:pointer}
+.edit-file-tools button:disabled{opacity:.55;cursor:default}
 .edit-file-tools button:enabled:hover{background:var(--accent);color:var(--accent-ink)}
+.edit-file-tools label[hidden],#editFold[aria-expanded="false"] ~ #editCommands{display:none}
+#editFold{position:relative;white-space:nowrap;font-weight:600}
+#editFold[aria-expanded="false"] .fold-label,#editFold[aria-expanded="true"] .expand-label{display:none}
+#editDirty{position:absolute;top:-3px;right:-3px;width:8px;height:8px;background:#d34719;
+  border:1px solid white;border-radius:50%}
+.edit-file-status{top:6px;left:42px;max-width:calc(100vw - 52px);padding:5px 8px;pointer-events:none}
 .edit-file-status:empty{display:none}
-body.editing .edit-file-status{top:12px;pointer-events:none}
-body.editing .dock-top + .edit-file-status{top:auto;bottom:12px}
 body.ppt-preview .edit-file-tools,body.ppt-audience .edit-file-tools,body.ppt-presenter .edit-file-tools,
 body.ppt-preview .edit-file-status,body.ppt-audience .edit-file-status,body.ppt-presenter .edit-file-status{display:none}
 
@@ -933,9 +939,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="titlebar"><div class="title-icon" aria-hidden="true"><span class="p1"></span><span class="p2"></span></div><h2 class="title-h2">在同一模型上比较两种照明</h2></div>
   <div class="title-rule"></div>
   <div class="body"><div class="demo-method">
-    <article class="card demo-card"><h3 class="card-h">采集两组图像</h3><div class="demo-body"><p>用<b>顶灯</b>和<b>漫射照明</b>各模拟采集同一批样件。</p><p>每种条件各有 100 张图，保留一一对应的样件编号。</p></div></article>
-    <article class="card demo-card"><h3 class="card-h">固定识别条件</h3><div class="demo-body"><p>两组使用同一模型、预处理与置信度阈值。</p><p>以识别标签与样件标注一致作为判对标准。</p></div></article>
-    <article class="card demo-card"><h3 class="card-h">逐张核对错例</h3><div class="demo-body"><p>汇总每组正确数，再按样件对照错误。</p><p>检查高光遮挡、阴影和边缘模糊等现象。</p></div></article>
+    <article class="card demo-card"><h3 class="card-h">采集两组图像</h3><div class="demo-body"><p data-editable>用<b>顶灯</b>和<b>漫射照明</b>各模拟采集同一批样件。</p><p data-editable>每种条件各有 100 张图，保留一一对应的样件编号。</p></div></article>
+    <article class="card demo-card"><h3 class="card-h">固定识别条件</h3><div class="demo-body"><p data-editable>两组使用同一模型、预处理与置信度阈值。</p><p data-editable>以识别标签与样件标注一致作为判对标准。</p></div></article>
+    <article class="card demo-card"><h3 class="card-h">逐张核对错例</h3><div class="demo-body"><p data-editable>汇总每组正确数，再按样件对照错误。</p><p data-editable>检查高光遮挡、阴影和边缘模糊等现象。</p></div></article>
   </div></div>
   <div class="conclusion demo-conclusion"><strong>比较指标</strong>　每组正确识别的图像数 ÷ 100</div>
   <div class="brand"></div><div class="pg"></div>
@@ -965,8 +971,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="titlebar"><div class="title-icon" aria-hidden="true"><span class="p1"></span><span class="p2"></span></div><h2 class="title-h2">下一步用实物验证照明效果</h2></div>
   <div class="title-rule"></div>
   <div class="body"><div class="grid g2" style="flex:1;min-height:0">
-    <article class="card demo-card"><h3 class="card-h">复现实验条件</h3><div class="demo-body"><p>用同一相机、固定曝光和拍摄距离，对实物在两种照明下分别取像。</p></div><ul class="tick fill"><li>为每个样件保留配对图像。</li><li>记录照度和光源的位置。</li><li>逐张核对模型输出与真实标签。</li></ul></article>
-    <article class="card demo-card"><h3 class="card-h">检查结果能否推广</h3><div class="demo-body"><p>增加不同批次、表面反光程度和摆放角度的实物样件。</p></div><ul class="tick fill"><li>按样件类型分别统计错例。</li><li>判断改善是否集中在某一类外观。</li><li>记录两组仍然共同出错的样件。</li></ul></article>
+    <article class="card demo-card"><h3 class="card-h">复现实验条件</h3><div class="demo-body"><p data-editable>用同一相机、固定曝光和拍摄距离，对实物在两种照明下分别取像。</p></div><ul class="tick fill"><li>为每个样件保留配对图像。</li><li>记录照度和光源的位置。</li><li>逐张核对模型输出与真实标签。</li></ul></article>
+    <article class="card demo-card"><h3 class="card-h">检查结果能否推广</h3><div class="demo-body"><p data-editable>增加不同批次、表面反光程度和摆放角度的实物样件。</p></div><ul class="tick fill"><li>按样件类型分别统计错例。</li><li>判断改善是否集中在某一类外观。</li><li>记录两组仍然共同出错的样件。</li></ul></article>
   </div></div>
   <div class="conclusion demo-conclusion">真实图像的配对测试结果将用于确定后续采集方案。</div>
   <div class="brand"></div><div class="pg"></div>
@@ -992,7 +998,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <!-- ============ 行内编辑 ============ -->
 <div class="edit-hotzone" id="editHotzone"></div>
 <button class="edit-toggle" id="editToggle" title="编辑模式（E）">✏️</button>
-<div class="edit-file-tools" aria-label="文稿文件">
+<div class="edit-file-tools" role="group" aria-label="编辑工具栏">
+  <button type="button" id="editFold" aria-controls="editCommands" aria-expanded="true">
+    <span class="fold-label">收起</span><span class="expand-label">展开</span>
+    <span id="editDirty" role="status" aria-label="有改动未保存" title="有改动未保存" hidden></span>
+  </button>
+  <div id="editCommands">
   <fieldset id="editTextTools" aria-label="当前文本块" disabled>
     <button type="button" data-format="smaller" aria-label="减小字号">字−</button>
     <output aria-live="polite">点选文字</output>
@@ -1017,7 +1028,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <option value="">显示三张</option><option value="1">隐藏第 1 张</option>
     <option value="2">隐藏第 2 张</option><option value="3">隐藏第 3 张</option>
   </select></label>
-  <span id="editDirty" hidden>有改动未保存</span>
+  </div>
 </div>
 <div class="edit-file-status" id="editFileStatus" role="status"></div>
 
@@ -1093,13 +1104,17 @@ const progressFill = document.getElementById('progressFill');
 
 function setupStageScale(){
   const scale = () => {
-    const f = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-    const x = (window.innerWidth - 1920 * f) / 2;
-    const y = (window.innerHeight - 1080 * f) / 2;
+    // Reserve space before the first click, including when layout controls wrap.
+    const available = editBar.offsetHeight && editFold.getAttribute('aria-expanded') === 'true'
+      ? Math.max(1, innerHeight - editBar.offsetHeight - 10) : innerHeight;
+    const f = Math.min(innerWidth / 1920, available / 1080);
+    const x = (innerWidth - 1920 * f) / 2;
+    const y = (available - 1080 * f) / 2;
     stage.style.transform = `translate(${x}px, ${y}px) scale(${f})`;
   };
   scale();
   window.addEventListener('resize', scale);
+  if ('ResizeObserver' in window) new ResizeObserver(scale).observe(editBar);
 }
 
 /* 导航：go(i, {force}) —— 演讲者视图会带 force 调用 */
@@ -1411,7 +1426,7 @@ const editor = {
     root.querySelector('#editFileStatus').textContent = '';
     root.querySelector('#overview-grid').replaceChildren();
     root.querySelector('#editDirty').hidden = true;
-    root.querySelector('.edit-file-tools').classList.remove('dock-top');
+    root.querySelector('#editFold').setAttribute('aria-expanded', 'true');
     root.querySelector('#editTextTools').disabled = true;
     root.querySelector('#editTextTools output').textContent = '点选文字';
     const output = this.editedHtml(root);
@@ -1455,16 +1470,31 @@ window.addEventListener('beforeunload', event => {
   event.preventDefault();
   event.returnValue = '';
 });
+// Mark only editor-created breaks. Removing them must never split a number or word.
+function insertEditorBreak(field){
+  const oldBreaks = new Set(field.querySelectorAll('br'));
+  if (!document.execCommand('insertLineBreak')) return false;
+  for (const br of field.querySelectorAll('br')) {
+    if (!oldBreaks.has(br)) br.setAttribute('data-edit-break', '');
+  }
+  return true;
+}
+
 document.addEventListener('beforeinput', (e) => {
-  if (e.inputType !== 'insertParagraph' || e.isComposing || !e.cancelable) return;
+  if (!['insertParagraph', 'insertLineBreak'].includes(e.inputType) || e.isComposing || !e.cancelable) return;
   const field = e.target;
   if (!editor.isActive || !editFields.includes(field)) return;
 
   // Insert a soft break while keeping native undo. Save normalizes unsupported editors.
-  if (document.execCommand('insertLineBreak')) e.preventDefault();
+  if (insertEditorBreak(field)) e.preventDefault();
 });
 const textTools = document.getElementById('editTextTools');
 const editBar = textTools.closest('.edit-file-tools');
+const editFold = document.getElementById('editFold');
+editFold.addEventListener('mousedown', event => event.preventDefault());
+editFold.addEventListener('click', () => {
+  editFold.setAttribute('aria-expanded', String(editFold.getAttribute('aria-expanded') !== 'true'));
+});
 let textField = null;
 let textRange = null;
 
@@ -1473,7 +1503,6 @@ function selectTextField(field){
   textRange = null;
   textTools.disabled = !field;
   textTools.querySelector('output').textContent = field ? getComputedStyle(field).fontSize : '点选文字';
-  editBar.classList.toggle('dock-top', !!field && field.getBoundingClientRect().bottom > innerHeight - editBar.offsetHeight - 20);
 }
 
 stage.addEventListener('focusin', event => {
@@ -1493,21 +1522,19 @@ textTools.addEventListener('mousedown', event => event.preventDefault());
 function restoreWrapping(field){
   // Keep emphasis, links and the required .keybar > .kb wrapper intact.
   const protectedText = '[data-no-edit], [contenteditable="false"]';
+  // Existing English line breaks may separate words (alpha<br>beta).
+  const spaceBetween = (a, b) => /[a-z]$/i.test(a || '') && /^[a-z]/i.test(b || '') ? ' ' : '';
   for (const br of field.querySelectorAll('br')) {
     if (br.closest(protectedText)) continue;
-    const before = br.previousSibling?.textContent || '';
-    const after = br.nextSibling?.textContent || '';
-    br.replaceWith(/[a-z0-9]$/i.test(before) && /^[a-z0-9]/i.test(after) ? ' ' : '');
+    const space = br.hasAttribute('data-edit-break') ? '' :
+      spaceBetween(br.previousSibling?.textContent, br.nextSibling?.textContent);
+    br.replaceWith(space);
   }
   for (const block of field.querySelectorAll('div,p')) {
-    // Only flatten plain wrappers created by the browser on Enter/paste.
-    if (!block.attributes.length && !block.closest(protectedText)) block.replaceWith(...block.childNodes);
-  }
-  const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
-  while (walker.nextNode()) {
-    const node = walker.currentNode;
-    if (node.parentElement.closest(protectedText) || !node.data.includes('\n')) continue;
-    node.data = node.data.replace(/([a-z0-9])\r?\n(?=[a-z0-9])/gi, '$1 ').replace(/[\r\n]+/g, '');
+    if (block.attributes.length || block.closest(protectedText)) continue;
+    const before = spaceBetween(block.previousSibling?.textContent, block.textContent);
+    const after = spaceBetween(block.textContent, block.nextSibling?.textContent);
+    block.replaceWith(before, ...block.childNodes, after);
   }
   field.style.whiteSpace = 'normal';
   field.style.textWrap = 'wrap';
@@ -1527,7 +1554,7 @@ textTools.addEventListener('click', event => {
   if (action === 'break') {
     const selection = getSelection();
     if (selection.rangeCount && field.contains(selection.getRangeAt(0).commonAncestorContainer)) {
-      document.execCommand('insertLineBreak');
+      insertEditorBreak(field);
     }
     return; // the native input event marks the edit
   }

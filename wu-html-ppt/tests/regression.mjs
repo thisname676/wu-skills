@@ -145,7 +145,9 @@ test('E formats one field, reflows text and persists both save paths', async t =
         })
       }];
       await editor.linkOriginal();
-      await editor.save();
+      document.getElementById('editFold').click();
+      document.dispatchEvent(new KeyboardEvent('keydown', {key:'s', ctrlKey:true, cancelable:true}));
+      while (editor.pending) await new Promise(resolve => setTimeout(resolve, 10));
       return disk;
     }, readFileSync(file, 'utf8'));
     const linked = join(dir, 'linked.html');
@@ -198,4 +200,65 @@ test('custom fields, inline emphasis and table cells keep their structure', asyn
   assert.equal(await cell.evaluate(el => el.style.textAlign), 'center');
   assert.equal(await page.locator('[data-no-edit][contenteditable=true]').count(), 0);
   assert.ok(await page.evaluate(() => document.querySelector('.edit-file-tools').getBoundingClientRect().right <= innerWidth));
+});
+
+test('compact editor, title alignment and exact break round-trips', async t => {
+  const { chromium } = createRequire(import.meta.url)('playwright');
+  const browser = await chromium.launch({ executablePath: process.env.WU_PPT_EDGE || undefined });
+  t.after(() => browser.close());
+  for (const file of [template, example].filter(existsSync)) {
+    const page = await browser.newPage({ offline: true, viewport: { width: 800, height: 450 } });
+    page.setDefaultTimeout(5000);
+    await page.goto(pathToFileURL(file).href);
+    const isDemo = file === example;
+    await page.evaluate(i => { window.__setLowPowerMode(true, {persist:false}); go(i); }, isDemo ? 1 : 2);
+    await page.keyboard.press('e');
+    const tool = action => page.locator('[data-format="' + action + '"]');
+    const fold = page.locator('#editFold');
+    const title = page.locator('.slide.active .title-h2');
+    const x = () => title.evaluate(el => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      return r.getBoundingClientRect().left;
+    });
+    await page.waitForFunction(() => document.querySelector('#deckStage').getBoundingClientRect().bottom <=
+      document.querySelector('.edit-file-tools').getBoundingClientRect().top);
+    await page.click('.slide.active .conclusion');
+    await title.click();
+    const left = await x();
+    await tool('center').click();
+    const center = await x();
+    await tool('right').click();
+    assert.ok(left < center && center < await x());
+    if (isDemo) {
+      assert.equal(await page.locator('.slide.active .demo-body p[contenteditable="true"]').count(), 6);
+      await page.click('.slide.active .demo-body p >> nth=0');
+      assert.ok(await tool('larger').isEnabled());
+    }
+    for (const [word, action] of [['79', 'break'], ['F1', 'Enter'], ['Qwen4', 'Shift+Enter'], ['OmniChem', 'break']]) {
+      await title.fill(word);
+      await page.keyboard.press('Home');
+      await page.keyboard.press('ArrowRight');
+      await fold.click();
+      assert.ok(await page.locator('#editCommands').isHidden());
+      assert.ok(await page.locator('#editLinkFile').isHidden());
+      assert.ok(await page.locator('#editDirty').isVisible());
+      await fold.click();
+      if (action === 'break') await tool(action).click();
+      else await page.keyboard.press(action);
+      assert.equal(await title.innerText(), word[0] + '\n' + word.slice(1));
+      await tool('wrap').click();
+      assert.equal(await title.textContent(), word);
+    }
+    await fold.click();
+    await page.evaluate(() => go(0));
+    assert.equal(await fold.getAttribute('aria-expanded'), 'false');
+    await page.locator('.slide.active .cover-title').fill('折叠后仍可编辑');
+    const result = await page.evaluate(() => {
+      const root = document.documentElement.cloneNode(true);
+      return editor.editedHtml(root).includes('折叠后仍可编辑');
+    });
+    assert.ok(result);
+    await page.close();
+  }
 });
